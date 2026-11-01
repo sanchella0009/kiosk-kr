@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
-  "notes": "Р РµР»РёР· Р°РІС‚РѕРЅРѕРјРЅРѕРіРѕ РєРёРѕСЃРєР° РЅР° Tauri v2 СЃ РїРѕРґРґРµСЂР¶РєРѕР№ РІС‹С…РѕРґР° РїРѕ PIN-РєРѕРґСѓ 9900",
-  "pub_date": "2026-11-01T12:08:00Z",
-  "platforms": {
-    "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdWdlanIzSGxNN3lQL1RvcEdiN1ZzaFpSbjhYOHM0UjNON0N4MXFOa2pEYm94Z0sxU05NOFpCTURqWUZ6eDQ2NHRwMm5VazhRYkhKaWRjREpqU1phb3M0cy9SZTVHOUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNTI0MDk0CWZpbGU6S2lvc2tDYW1wXzEuMC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjAuMApXeVFYQTJuaTNDaTZ4KzBzc3BQZ01uYUJwVmhzak04V2lyM25mWnQ0Mk9Eb3VPR1d1ZFUrNnVJOTdTZmJ4RXBoYVY2Y1hpOVMwMG5NcHdJRVc2VzdDZz09Cg==",
-      "url": "https://kiosk.krgorka.ru/kiosk-updates/KioskCamp_1.0.0_x64-setup.exe"
-    }
-  }
+    "platforms":  {
+                      "windows-x86_64":  {
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdWdlanIzSGxNNy9IL0dWRzJLVkZIZUdqZ2QzczJDaFJIRHBnVGF1bWl5a0UrUy9NR0EvOEF5ZzN4YVZEb0gyZU9qNjkwT1RMOFpjamtualdaQnN4ODhlWk4zY1BUVHdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNTI2MDIwCWZpbGU6S2lvc2tDYW1wXzEuMC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjAuMAo1dmlrNnp6SnR6cGJBWUFsVHlzN2hGdkFBUWtOdjFCbE1lbkVqclRYL3VMZVVVNHhrYitJMUh1bFpmWS8wNys3Uno2bUYvT0VhbDJTTjN1ZHBSWkRDQT09Cg==",
+                                             "url":  "https://kiosk.krgorka.ru/kiosk-updates/KioskCamp_1.0.0_x64-setup.exe"
+                                         }
+                  },
+    "pub_date":  "2026-11-01T12:40:00Z",
+    "version":  "1.0.0",
+    "notes":  "Анти-зум и аппаратная блокировка ухода из киоска"
 }

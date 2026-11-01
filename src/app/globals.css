@@ -17,6 +17,18 @@ body {
   overflow: hidden;
   height: 100%;
   scrollbar-width: none;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+img,
+video {
+  -webkit-user-drag: none;
+  user-drag: none;
+  touch-action: pan-x pan-y;
 }
 
 body {

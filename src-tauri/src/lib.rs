@@ -21,7 +21,7 @@ pub fn run() {
                 )?;
             }
 
-            // Secure kiosk: block context menu and DevTools hotkeys, enable clean exit
+            // Secure kiosk: block context menu, zoom, external navigation and DevTools hotkeys
             if let Some(window) = app.get_webview_window("main") {
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| {
@@ -32,7 +32,50 @@ pub fn run() {
 
                 let _ = window.eval(
                     r#"
+                    // 1. Disable context menu
                     window.addEventListener('contextmenu', function(e) { e.preventDefault(); }, false);
+
+                    // 2. Disable zoom gestures & multi-touch pinch-to-zoom
+                    window.addEventListener('gesturestart', function(e) { e.preventDefault(); }, false);
+                    window.addEventListener('gesturechange', function(e) { e.preventDefault(); }, false);
+                    window.addEventListener('gestureend', function(e) { e.preventDefault(); }, false);
+                    window.addEventListener('touchstart', function(e) {
+                        if (e.touches && e.touches.length > 1) {
+                            e.preventDefault();
+                        }
+                    }, { passive: false });
+
+                    // 3. Disable mouse wheel zoom
+                    window.addEventListener('wheel', function(e) {
+                        if (e.ctrlKey) {
+                            e.preventDefault();
+                        }
+                    }, { passive: false });
+
+                    // 4. Disable drag and drop of images/text
+                    window.addEventListener('dragstart', function(e) { e.preventDefault(); }, false);
+                    window.addEventListener('drop', function(e) { e.preventDefault(); }, false);
+
+                    // 5. Navigation guard: block navigating outside the kiosk domain
+                    document.addEventListener('click', function(e) {
+                        var target = e.target;
+                        while (target && target.tagName !== 'A') {
+                            target = target.parentElement;
+                        }
+                        if (target && target.href) {
+                            try {
+                                var parsed = new URL(target.href, window.location.href);
+                                if (parsed.origin !== window.location.origin) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                }
+                            } catch (_) {
+                                e.preventDefault();
+                            }
+                        }
+                    }, true);
+
+                    // 6. Block hotkeys: devtools, zoom, refresh
                     window.addEventListener('keydown', function(e) {
                         // Emergency hotkey: Ctrl + Alt + Q
                         if (e.ctrlKey && e.altKey && (e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й')) {
@@ -41,6 +84,12 @@ pub fn run() {
                             } else {
                                 window.close();
                             }
+                            return;
+                        }
+
+                        // Block Zoom keys: Ctrl + Plus, Minus, 0
+                        if (e.ctrlKey && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_' || e.key === '0')) {
+                            e.preventDefault();
                             return;
                         }
 
