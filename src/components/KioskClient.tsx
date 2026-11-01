@@ -99,7 +99,7 @@ type Panel = "home" | "schedule" | "menu" | "review" | "section" | "music" | "co
 const INACTIVITY_MS = 60_000;
 const WEATHER_MIN = 5 * 60 * 1000;
 const WEATHER_MAX = 8 * 60 * 1000;
-const MEDIA_CACHE = "kiosk-cache-v4";
+const MEDIA_CACHE = "kiosk-media-v1";
 
 export function KioskClient({ initialData }: Props) {
   const [data, setData] = useState<KioskData>(initialData);
@@ -117,6 +117,15 @@ export function KioskClient({ initialData }: Props) {
 
   useEffect(() => {
     setSquadPhotoIdx(0);
+    try {
+      const cached = localStorage.getItem("kiosk_cached_data_v1");
+      if (cached) {
+        const parsed = JSON.parse(cached) as KioskData;
+        if (!initialData || !initialData.media || initialData.media.length === 0) {
+          setData(parsed);
+        }
+      }
+    } catch {}
   }, [selectedSquadId]);
 
   const [scheduleKey, setScheduleKey] = useState<string | null>(null);
@@ -166,6 +175,9 @@ export function KioskClient({ initialData }: Props) {
       if (!res.ok) throw new Error("offline");
       const payload = (await res.json()) as KioskData;
       setData(payload);
+      try {
+        localStorage.setItem("kiosk_cached_data_v1", JSON.stringify(payload));
+      } catch {}
       setSelectedSquadId((prev) => {
         if (prev) return prev;
         if (payload.squads && payload.squads.length > 0) {
@@ -480,6 +492,23 @@ export function KioskClient({ initialData }: Props) {
     videos.forEach((item) => urls.add(item.url));
     data.scheduleImages.forEach((item) => urls.add(item.url));
     data.menuImages.forEach((item) => urls.add(item.url));
+    if (data.campLogo) urls.add(data.campLogo);
+    data.squads?.forEach((s) => {
+      if (s.photoUrl) urls.add(s.photoUrl);
+      s.photos?.forEach((p) => {
+        if (typeof p === "string") urls.add(p);
+      });
+    });
+    if (data.activeShiftCounselors) {
+      try {
+        const parsedCounselors = JSON.parse(data.activeShiftCounselors);
+        if (Array.isArray(parsedCounselors)) {
+          parsedCounselors.forEach((c: { photoUrl?: string | null }) => {
+            if (c.photoUrl) urls.add(c.photoUrl);
+          });
+        }
+      } catch {}
+    }
     const list = Array.from(urls).filter((url) => url.startsWith("/"));
     if (list.length === 0) return;
     caches

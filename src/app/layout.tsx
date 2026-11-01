@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, Oswald } from "next/font/google";
 import Script from "next/script";
+import { AdminKioskExit } from "@/components/AdminKioskExit";
 import "./globals.css";
 
 const plex = IBM_Plex_Sans({
@@ -34,6 +35,7 @@ export default function RootLayout({
     <html lang="ru">
       <body className={`${plex.variable} ${oswald.variable}`}>
         {children}
+        <AdminKioskExit />
         {process.env.NODE_ENV === "production" ? (
           <Script id="sw-register" strategy="afterInteractive">
             {`if ("serviceWorker" in navigator && !location.pathname.startsWith("/adm")) {
