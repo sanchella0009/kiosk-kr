@@ -1847,24 +1847,36 @@ body.kiosk-winter {
   display: block;
 }
 
-.winter-bulb-g1 .winter-bulb-halo {
-  animation: winterTwinkle 2.5s ease-in-out infinite alternate;
+.winter-bulb-lit {
+  will-change: opacity;
 }
 
-.winter-bulb-g2 .winter-bulb-halo {
-  animation: winterTwinkle 3.2s ease-in-out -1.1s infinite alternate;
+/* 4-channel realistic fairy-light twinkling (alternating smooth blink) */
+.winter-bulb-g1 .winter-bulb-lit {
+  animation: winterBlink 2.4s ease-in-out 0s infinite;
 }
 
-.winter-bulb-g3 .winter-bulb-halo {
-  animation: winterTwinkle 3.8s ease-in-out -2.2s infinite alternate;
+.winter-bulb-g2 .winter-bulb-lit {
+  animation: winterBlink 2.4s ease-in-out -0.6s infinite;
 }
 
-@keyframes winterTwinkle {
-  0% {
-    opacity: 0.25;
+.winter-bulb-g3 .winter-bulb-lit {
+  animation: winterBlink 2.4s ease-in-out -1.2s infinite;
+}
+
+.winter-bulb-g4 .winter-bulb-lit {
+  animation: winterBlink 2.4s ease-in-out -1.8s infinite;
+}
+
+@keyframes winterBlink {
+  0%, 100% {
+    opacity: 0.08;
   }
-  100% {
-    opacity: 0.95;
+  20%, 45% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.14;
   }
 }
 
@@ -1947,7 +1959,7 @@ body.kiosk-winter {
 
 @media (prefers-reduced-motion: reduce) {
   .winter-flake,
-  .winter-bulb-halo {
+  .winter-bulb-lit {
     animation: none !important;
   }
   .winter-snowfall {

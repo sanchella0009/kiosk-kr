@@ -55,14 +55,14 @@ type BulbSpec = {
   y: number;
   color: string;
   glow: string;
-  group: 1 | 2 | 3;
+  group: 1 | 2 | 3 | 4;
 };
 
 const BULB_PALETTE = [
-  { color: "#f6c142", glow: "rgba(246, 193, 66, 0.55)" },
-  { color: "#e54b58", glow: "rgba(229, 75, 88, 0.5)" },
-  { color: "#4da8e8", glow: "rgba(77, 168, 232, 0.52)" },
-  { color: "#27a57c", glow: "rgba(39, 165, 124, 0.5)" },
+  { color: "#f6c142", glow: "rgba(255, 206, 68, 0.8)" },
+  { color: "#e54b58", glow: "rgba(240, 74, 88, 0.75)" },
+  { color: "#4da8e8", glow: "rgba(77, 178, 255, 0.78)" },
+  { color: "#27a57c", glow: "rgba(42, 198, 146, 0.75)" },
 ];
 
 // 24 bulbs positioned along 4 gentle catenary swags across 1920px width
@@ -76,7 +76,7 @@ const GARLAND_BULBS: BulbSpec[] = Array.from({ length: 24 }, (_, idx) => {
   const sag = 4 * t * (1 - t);
   const y = Math.round(4 + sag * 12);
   const palette = BULB_PALETTE[idx % BULB_PALETTE.length];
-  const group = ((idx % 3) + 1) as 1 | 2 | 3;
+  const group = ((idx % 4) + 1) as 1 | 2 | 3 | 4;
   return { x, y, color: palette.color, glow: palette.glow, group };
 });
 
@@ -99,7 +99,7 @@ export function WinterOverlay() {
             stroke="#24473b"
             strokeWidth="2"
             strokeLinecap="round"
-            opacity="0.72"
+            opacity="0.78"
           />
           {GARLAND_BULBS.map((bulb, i) => (
             <g
@@ -107,14 +107,16 @@ export function WinterOverlay() {
               transform={`translate(${bulb.x}, ${bulb.y})`}
               className={`winter-bulb winter-bulb-g${bulb.group}`}
             >
-              {/* Soft halo glow */}
-              <circle cx="0" cy="11" r="11" fill={bulb.glow} className="winter-bulb-halo" />
-              {/* Socket cap */}
+              {/* Socket cap stays solid */}
               <rect x="-2.2" y="0" width="4.4" height="4" rx="1" fill="#233d34" />
-              {/* Glass bulb */}
-              <ellipse cx="0" cy="9.5" rx="4.2" ry="6" fill={bulb.color} />
-              {/* Specular highlight */}
-              <ellipse cx="-1.4" cy="7.8" rx="1.1" ry="2.1" fill="rgba(255,255,255,0.68)" />
+              {/* Unlit glass base so dimmed bulb still looks like tinted glass */}
+              <ellipse cx="0" cy="9.5" rx="4.2" ry="6" fill={bulb.color} opacity="0.28" />
+              {/* Animated lit glow + bright glass + filament core */}
+              <g className="winter-bulb-lit">
+                <circle cx="0" cy="11" r="14" fill={bulb.glow} />
+                <ellipse cx="0" cy="9.5" rx="4.4" ry="6.2" fill={bulb.color} />
+                <ellipse cx="0" cy="9.5" rx="2.1" ry="3.2" fill="#fffef5" opacity="0.82" />
+              </g>
             </g>
           ))}
         </svg>
