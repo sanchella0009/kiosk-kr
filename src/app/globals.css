@@ -47,11 +47,28 @@ body {
 }
 
 html.admin-scroll,
-body.admin-scroll {
+html:has(.admin-layout) {
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  height: auto;
+  height: auto !important;
+  min-height: 100%;
   scrollbar-width: auto;
+  overscroll-behavior: auto;
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+body.admin-scroll,
+body:has(.admin-layout) {
+  overflow: visible !important;
+  height: auto !important;
+  min-height: 100vh;
+  scrollbar-width: auto;
+  overscroll-behavior: auto;
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
 }
 
 html.kiosk-lock,
@@ -1592,13 +1609,22 @@ body.kiosk-winter {
   --accent-2: #c9383f;
   --card: rgba(255, 255, 255, 0.9);
   --shadow: rgba(20, 48, 86, 0.11);
-  padding-top: 42px;
+  padding-top: 40px;
+  padding-bottom: 24px;
   position: relative;
 }
 
 .page.winter-theme .kiosk-media,
 .page.winter-theme .kiosk-right {
-  height: calc(100vh - 74px);
+  height: calc(100vh - 64px);
+}
+
+.page.winter-theme .kiosk-scroll {
+  gap: 12px;
+}
+
+.page.winter-theme .kiosk-scroll > * {
+  flex-shrink: 0;
 }
 
 .page.winter-theme .card {
@@ -1618,7 +1644,8 @@ body.kiosk-winter {
 .hero-winter {
   position: relative;
   overflow: hidden;
-  padding: 26px 24px 20px;
+  flex-shrink: 0;
+  padding: 18px 20px 16px;
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.97) 0%,
@@ -1654,10 +1681,10 @@ body.kiosk-winter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  margin-bottom: 10px;
+  padding: 3px 11px;
+  margin-bottom: 6px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.2px;
   color: #936210;
@@ -1668,26 +1695,28 @@ body.kiosk-winter {
 .hero-winter h1 {
   position: relative;
   z-index: 2;
-  padding-right: 42px;
+  padding-right: 54px;
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1.15;
 }
 
 .winter-countdown {
   position: relative;
   z-index: 2;
-  margin-top: 12px;
+  margin-top: 10px;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 7px 14px;
-  border-radius: 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
   background: linear-gradient(
     90deg,
     rgba(29, 111, 84, 0.1) 0%,
     rgba(77, 168, 232, 0.12) 100%
   );
   border: 1px solid rgba(29, 111, 84, 0.22);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #164f3c;
 }
@@ -1716,6 +1745,8 @@ body.kiosk-winter {
 .page.winter-theme .nav-btn {
   position: relative;
   overflow: hidden;
+  padding: 14px 16px;
+  font-size: 17px;
   background: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%);
   border: 1.5px solid #cde2f5;
   color: var(--ink);
@@ -1750,6 +1781,8 @@ body.kiosk-winter {
 
 /* Frosted Weather & Time Cards */
 .page.winter-theme .weather-widget {
+  padding: 12px 14px;
+  gap: 8px;
   background: linear-gradient(
     160deg,
     rgba(255, 255, 255, 0.95) 0%,
@@ -1788,7 +1821,7 @@ body.kiosk-winter {
   top: 0;
   left: 0;
   right: 0;
-  height: 54px;
+  height: 38px;
   z-index: 40;
   pointer-events: none;
   overflow: hidden;

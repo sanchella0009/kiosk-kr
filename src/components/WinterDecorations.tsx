@@ -64,9 +64,9 @@ const GARLAND_BULBS: BulbSpec[] = Array.from({ length: 24 }, (_, idx) => {
   const swagWidth = 480;
   const t = (localIdx + 0.5) / 6;
   const x = Math.round(swagIdx * swagWidth + t * swagWidth);
-  // Parabola sag: y = 8 at edges, 28 at center
+  // Subtle parabola sag: y = 4 at edges, 16 at center
   const sag = 4 * t * (1 - t);
-  const y = Math.round(7 + sag * 21);
+  const y = Math.round(4 + sag * 12);
   const palette = BULB_PALETTE[idx % BULB_PALETTE.length];
   const group = ((idx % 3) + 1) as 1 | 2 | 3;
   return { x, y, color: palette.color, glow: palette.glow, group };
@@ -78,16 +78,16 @@ export function WinterOverlay() {
       {/* Top Festive Garland */}
       <div className="winter-garland" aria-hidden="true">
         <svg
-          viewBox="0 0 1920 66"
+          viewBox="0 0 1920 44"
           preserveAspectRatio="xMidYMin slice"
           className="winter-garland-svg"
         >
           {/* Dark evergreen cord with 4 soft swags */}
           <path
-            d="M 0 7 Q 240 49 480 7 Q 720 49 960 7 Q 1200 49 1440 7 Q 1680 49 1920 7"
+            d="M 0 4 Q 240 28 480 4 Q 720 28 960 4 Q 1200 28 1440 4 Q 1680 28 1920 4"
             fill="none"
             stroke="#24473b"
-            strokeWidth="2.4"
+            strokeWidth="2"
             strokeLinecap="round"
             opacity="0.72"
           />
@@ -98,13 +98,13 @@ export function WinterOverlay() {
               className={`winter-bulb winter-bulb-g${bulb.group}`}
             >
               {/* Soft halo glow */}
-              <circle cx="0" cy="14" r="14" fill={bulb.glow} className="winter-bulb-halo" />
+              <circle cx="0" cy="11" r="11" fill={bulb.glow} className="winter-bulb-halo" />
               {/* Socket cap */}
-              <rect x="-2.6" y="0" width="5.2" height="5" rx="1.2" fill="#233d34" />
+              <rect x="-2.2" y="0" width="4.4" height="4" rx="1" fill="#233d34" />
               {/* Glass bulb */}
-              <ellipse cx="0" cy="11.5" rx="5.2" ry="7.4" fill={bulb.color} />
+              <ellipse cx="0" cy="9.5" rx="4.2" ry="6" fill={bulb.color} />
               {/* Specular highlight */}
-              <ellipse cx="-1.8" cy="9.5" rx="1.4" ry="2.6" fill="rgba(255,255,255,0.68)" />
+              <ellipse cx="-1.4" cy="7.8" rx="1.1" ry="2.1" fill="rgba(255,255,255,0.68)" />
             </g>
           ))}
         </svg>
