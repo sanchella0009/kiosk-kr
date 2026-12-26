@@ -125,9 +125,9 @@ export function AdminKioskExit() {
   }, [isOpen, openModal, closeModal, resetAutoClose]);
 
   // Corner trigger handler: 3 rapid taps or 1.5s long-press in the top-right corner
-  const handleCornerClick = () => {
+  const handleCornerTap = () => {
     const now = Date.now();
-    if (now - lastTapTimeRef.current < 600) {
+    if (now - lastTapTimeRef.current < 1200) {
       tapCountRef.current += 1;
     } else {
       tapCountRef.current = 1;
@@ -140,13 +140,14 @@ export function AdminKioskExit() {
     }
   };
 
-  const handleTouchStart = () => {
+  const handlePointerDown = () => {
+    handleCornerTap();
     longPressTimerRef.current = setTimeout(() => {
       openModal();
     }, 1500);
   };
 
-  const handleTouchEnd = () => {
+  const handlePointerUpOrLeave = () => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
@@ -177,18 +178,19 @@ export function AdminKioskExit() {
 
   return (
     <>
-      {/* Invisible corner trigger: top-right 64x64px */}
+      {/* Invisible corner trigger: top-right 110x110px for easy touchscreen access past thick bezel */}
       <div
-        onClick={handleCornerClick}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUpOrLeave}
+        onPointerCancel={handlePointerUpOrLeave}
+        onPointerLeave={handlePointerUpOrLeave}
         title="Admin Corner"
         style={{
           position: "fixed",
           top: 0,
           right: 0,
-          width: "64px",
-          height: "64px",
+          width: "110px",
+          height: "110px",
           zIndex: 99990,
           cursor: "default",
           userSelect: "none",

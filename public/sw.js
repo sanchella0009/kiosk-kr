@@ -1,4 +1,4 @@
-const CACHE_VERSION = "kiosk-cache-v9";
+const CACHE_VERSION = "kiosk-cache-v10";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 const MEDIA_CACHE = "kiosk-media-v1";

@@ -12,34 +12,42 @@ type SnowflakeSpec = {
   swayVariant: 1 | 2 | 3;
 };
 
-// Deterministic snowflake configuration (avoids SSR/hydration mismatch)
+// Deterministic snowflake configuration across full screen width (avoids hydration mismatch)
 const SNOWFLAKES: SnowflakeSpec[] = [
-  { left: 3, size: 7, duration: 15, delay: -3, opacity: 0.72, crystal: false, swayVariant: 1 },
-  { left: 7, size: 12, duration: 20, delay: -11, opacity: 0.65, crystal: true, swayVariant: 2 },
-  { left: 11, size: 5, duration: 13, delay: -6, opacity: 0.55, crystal: false, swayVariant: 3 },
-  { left: 16, size: 9, duration: 17, delay: -14, opacity: 0.75, crystal: false, swayVariant: 1 },
-  { left: 20, size: 13, duration: 22, delay: -4, opacity: 0.62, crystal: true, swayVariant: 2 },
-  { left: 24, size: 6, duration: 14, delay: -9, opacity: 0.58, crystal: false, swayVariant: 3 },
-  { left: 29, size: 8, duration: 16, delay: -1, opacity: 0.7, crystal: false, swayVariant: 1 },
-  { left: 33, size: 11, duration: 19, delay: -16, opacity: 0.6, crystal: true, swayVariant: 2 },
-  { left: 38, size: 5, duration: 12, delay: -7, opacity: 0.52, crystal: false, swayVariant: 3 },
-  { left: 42, size: 8, duration: 18, delay: -12, opacity: 0.72, crystal: false, swayVariant: 1 },
-  { left: 47, size: 14, duration: 23, delay: -5, opacity: 0.58, crystal: true, swayVariant: 2 },
-  { left: 51, size: 6, duration: 15, delay: -10, opacity: 0.66, crystal: false, swayVariant: 3 },
-  { left: 56, size: 9, duration: 17, delay: -2, opacity: 0.74, crystal: false, swayVariant: 1 },
-  { left: 60, size: 12, duration: 21, delay: -15, opacity: 0.64, crystal: true, swayVariant: 2 },
-  { left: 65, size: 5, duration: 13, delay: -8, opacity: 0.54, crystal: false, swayVariant: 3 },
-  { left: 69, size: 8, duration: 16, delay: -13, opacity: 0.7, crystal: false, swayVariant: 1 },
-  { left: 74, size: 13, duration: 22, delay: -6, opacity: 0.6, crystal: true, swayVariant: 2 },
-  { left: 78, size: 6, duration: 14, delay: -17, opacity: 0.62, crystal: false, swayVariant: 3 },
-  { left: 82, size: 9, duration: 18, delay: -3, opacity: 0.72, crystal: false, swayVariant: 1 },
-  { left: 87, size: 11, duration: 20, delay: -11, opacity: 0.65, crystal: true, swayVariant: 2 },
-  { left: 91, size: 6, duration: 15, delay: -5, opacity: 0.58, crystal: false, swayVariant: 3 },
-  { left: 95, size: 8, duration: 17, delay: -9, opacity: 0.7, crystal: false, swayVariant: 1 },
-  { left: 14, size: 6, duration: 19, delay: -18, opacity: 0.5, crystal: false, swayVariant: 2 },
-  { left: 49, size: 7, duration: 21, delay: -14, opacity: 0.55, crystal: false, swayVariant: 1 },
-  { left: 71, size: 7, duration: 18, delay: -4, opacity: 0.52, crystal: false, swayVariant: 3 },
-  { left: 85, size: 5, duration: 13, delay: -12, opacity: 0.58, crystal: false, swayVariant: 2 },
+  { left: 2, size: 7, duration: 15, delay: -3, opacity: 0.85, crystal: false, swayVariant: 1 },
+  { left: 6, size: 13, duration: 20, delay: -11, opacity: 0.78, crystal: true, swayVariant: 2 },
+  { left: 10, size: 6, duration: 13, delay: -6, opacity: 0.72, crystal: false, swayVariant: 3 },
+  { left: 14, size: 9, duration: 17, delay: -14, opacity: 0.82, crystal: false, swayVariant: 1 },
+  { left: 19, size: 14, duration: 22, delay: -4, opacity: 0.76, crystal: true, swayVariant: 2 },
+  { left: 23, size: 6, duration: 14, delay: -9, opacity: 0.72, crystal: false, swayVariant: 3 },
+  { left: 28, size: 8, duration: 16, delay: -1, opacity: 0.8, crystal: false, swayVariant: 1 },
+  { left: 32, size: 12, duration: 19, delay: -16, opacity: 0.74, crystal: true, swayVariant: 2 },
+  { left: 37, size: 6, duration: 12, delay: -7, opacity: 0.7, crystal: false, swayVariant: 3 },
+  { left: 41, size: 9, duration: 18, delay: -12, opacity: 0.82, crystal: false, swayVariant: 1 },
+  { left: 46, size: 14, duration: 23, delay: -5, opacity: 0.75, crystal: true, swayVariant: 2 },
+  { left: 50, size: 7, duration: 15, delay: -10, opacity: 0.8, crystal: false, swayVariant: 3 },
+  { left: 54, size: 13, duration: 19, delay: -2, opacity: 0.82, crystal: true, swayVariant: 1 },
+  { left: 57, size: 8, duration: 16, delay: -13, opacity: 0.78, crystal: false, swayVariant: 2 },
+  { left: 60, size: 12, duration: 21, delay: -6, opacity: 0.8, crystal: true, swayVariant: 3 },
+  { left: 63, size: 7, duration: 14, delay: -15, opacity: 0.76, crystal: false, swayVariant: 1 },
+  { left: 66, size: 9, duration: 17, delay: -8, opacity: 0.84, crystal: false, swayVariant: 2 },
+  { left: 69, size: 14, duration: 22, delay: -1, opacity: 0.78, crystal: true, swayVariant: 3 },
+  { left: 72, size: 7, duration: 15, delay: -11, opacity: 0.76, crystal: false, swayVariant: 1 },
+  { left: 75, size: 13, duration: 20, delay: -4, opacity: 0.82, crystal: true, swayVariant: 2 },
+  { left: 78, size: 8, duration: 14, delay: -17, opacity: 0.8, crystal: false, swayVariant: 3 },
+  { left: 81, size: 10, duration: 18, delay: -3, opacity: 0.84, crystal: false, swayVariant: 1 },
+  { left: 84, size: 13, duration: 21, delay: -12, opacity: 0.78, crystal: true, swayVariant: 2 },
+  { left: 87, size: 7, duration: 15, delay: -6, opacity: 0.76, crystal: false, swayVariant: 3 },
+  { left: 90, size: 12, duration: 19, delay: -14, opacity: 0.82, crystal: true, swayVariant: 1 },
+  { left: 93, size: 8, duration: 16, delay: -2, opacity: 0.8, crystal: false, swayVariant: 2 },
+  { left: 96, size: 11, duration: 18, delay: -9, opacity: 0.78, crystal: true, swayVariant: 3 },
+  { left: 16, size: 7, duration: 19, delay: -18, opacity: 0.72, crystal: false, swayVariant: 2 },
+  { left: 48, size: 8, duration: 21, delay: -14, opacity: 0.78, crystal: false, swayVariant: 1 },
+  { left: 58, size: 6, duration: 13, delay: -7, opacity: 0.74, crystal: false, swayVariant: 3 },
+  { left: 67, size: 11, duration: 20, delay: -16, opacity: 0.78, crystal: true, swayVariant: 1 },
+  { left: 76, size: 7, duration: 16, delay: -5, opacity: 0.76, crystal: false, swayVariant: 2 },
+  { left: 86, size: 9, duration: 17, delay: -10, opacity: 0.82, crystal: false, swayVariant: 3 },
+  { left: 94, size: 6, duration: 13, delay: -12, opacity: 0.74, crystal: false, swayVariant: 1 },
 ];
 
 type BulbSpec = {
@@ -79,6 +87,8 @@ export function WinterOverlay() {
       <div className="winter-garland" aria-hidden="true">
         <svg
           viewBox="0 0 1920 44"
+          width="1920"
+          height="44"
           preserveAspectRatio="xMidYMin slice"
           className="winter-garland-svg"
         >
@@ -110,7 +120,7 @@ export function WinterOverlay() {
         </svg>
       </div>
 
-      {/* Gentle Falling Snow */}
+      {/* Gentle Falling Snow across entire viewport */}
       <div className="winter-snowfall" aria-hidden="true">
         {SNOWFLAKES.map((flake, i) => (
           <span
@@ -128,14 +138,25 @@ export function WinterOverlay() {
             }}
           >
             {flake.crystal ? (
-              <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none">
+              <svg
+                viewBox="0 0 24 24"
+                width={flake.size}
+                height={flake.size}
+                fill="none"
+              >
                 <path
                   d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"
-                  stroke="#ffffff"
-                  strokeWidth="2.2"
+                  stroke="#6cb5f5"
+                  strokeWidth="2.8"
                   strokeLinecap="round"
                 />
-                <circle cx="12" cy="12" r="2.2" fill="#d9eeff" />
+                <path
+                  d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"
+                  stroke="#ffffff"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+                <circle cx="12" cy="12" r="2.2" fill="#8bc7fa" />
               </svg>
             ) : null}
           </span>
@@ -152,6 +173,8 @@ export function WinterHeroDecor() {
       <svg
         className="winter-hero-snowcap"
         viewBox="0 0 600 22"
+        width="600"
+        height="22"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
@@ -166,6 +189,8 @@ export function WinterHeroDecor() {
       <svg
         className="winter-hero-sprig"
         viewBox="0 0 120 72"
+        width="106"
+        height="64"
         fill="none"
         aria-hidden="true"
       >

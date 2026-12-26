@@ -1635,9 +1635,23 @@ body.kiosk-winter {
 }
 
 .page.winter-theme .kiosk-media {
-  background: #e8f2fc;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 14px 36px rgba(20, 48, 86, 0.14);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(235, 245, 255, 0.92) 100%
+  );
+  border: 1.5px solid rgba(183, 214, 244, 0.85);
+  box-shadow: 0 12px 30px rgba(20, 48, 86, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.page.winter-theme .book-page-element,
+.page.winter-theme .book-page-element-source {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(235, 245, 255, 0.92) 100%
+  ) !important;
 }
 
 /* Hero Card Winter Framing */
@@ -1870,15 +1884,17 @@ body.kiosk-winter {
   background: radial-gradient(
     circle at 35% 35%,
     #ffffff 0%,
-    rgba(214, 236, 255, 0.9) 70%,
-    rgba(190, 222, 252, 0.35) 100%
+    #a8d5ff 58%,
+    #6ab4f5 100%
   );
+  box-shadow: 0 0 4px rgba(74, 144, 214, 0.4);
   will-change: transform;
 }
 
 .winter-flake-crystal {
   background: none;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .winter-flake-sway-1 {
