@@ -1880,178 +1880,19 @@ body.kiosk-winter {
   }
 }
 
-/* Gentle Falling Snow (GPU transform-only) */
-.winter-snowfall {
+/* Physics-driven Falling Snow + Accumulating Snowdrifts Canvas */
+.winter-snow-canvas {
   position: fixed;
   inset: 0;
-  z-index: 35;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.winter-flake {
-  position: absolute;
-  top: 0;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 35%,
-    #ffffff 0%,
-    #a8d5ff 58%,
-    #6ab4f5 100%
-  );
-  box-shadow: 0 0 4px rgba(74, 144, 214, 0.4);
-  will-change: transform;
-}
-
-.winter-flake-crystal {
-  background: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.winter-flake-sway-1 {
-  animation: winterFall1 linear infinite;
-}
-
-.winter-flake-sway-2 {
-  animation: winterFall2 linear infinite;
-}
-
-.winter-flake-sway-3 {
-  animation: winterFall3 linear infinite;
-}
-
-@keyframes winterFall1 {
-  0% {
-    transform: translate3d(0, -8vh, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(26px, 50vh, 0) rotate(160deg);
-  }
-  100% {
-    transform: translate3d(-14px, 108vh, 0) rotate(320deg);
-  }
-}
-
-@keyframes winterFall2 {
-  0% {
-    transform: translate3d(0, -10vh, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-28px, 48vh, 0) rotate(-170deg);
-  }
-  100% {
-    transform: translate3d(18px, 108vh, 0) rotate(-340deg);
-  }
-}
-
-@keyframes winterFall3 {
-  0% {
-    transform: translate3d(0, -6vh, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(18px, 52vh, 0) rotate(120deg);
-  }
-  100% {
-    transform: translate3d(-20px, 108vh, 0) rotate(240deg);
-  }
-}
-
-/* Growing & Gently Melting Bottom Snowdrifts (GPU transform-only) */
-.winter-drifts {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 54px;
+  width: 100vw;
+  height: 100vh;
   z-index: 36;
   pointer-events: none;
-  overflow: hidden;
-}
-
-.winter-drift {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
   display: block;
-  transform-origin: bottom center;
-  will-change: transform;
-}
-
-.winter-drift-back {
-  height: 50px;
-  opacity: 0.78;
-  animation: winterDriftBack 48s ease-in-out infinite;
-}
-
-.winter-drift-mid {
-  height: 44px;
-  opacity: 0.9;
-  animation: winterDriftMid 62s ease-in-out -19s infinite;
-}
-
-.winter-drift-front {
-  height: 36px;
-  opacity: 0.96;
-  animation: winterDriftFront 54s ease-in-out -10s infinite;
-}
-
-@keyframes winterDriftBack {
-  0%, 100% {
-    transform: translate3d(0, 68%, 0) scaleY(0.55);
-  }
-  32% {
-    transform: translate3d(0, 8%, 0) scaleY(1.04);
-  }
-  58% {
-    transform: translate3d(0, 42%, 0) scaleY(0.75);
-  }
-  80% {
-    transform: translate3d(0, 16%, 0) scaleY(0.96);
-  }
-}
-
-@keyframes winterDriftMid {
-  0%, 100% {
-    transform: translate3d(0, 58%, 0) scaleY(0.62);
-  }
-  28% {
-    transform: translate3d(0, 14%, 0) scaleY(1);
-  }
-  54% {
-    transform: translate3d(0, 52%, 0) scaleY(0.68);
-  }
-  78% {
-    transform: translate3d(0, 6%, 0) scaleY(1.06);
-  }
-}
-
-@keyframes winterDriftFront {
-  0%, 100% {
-    transform: translate3d(0, 50%, 0) scaleY(0.65);
-  }
-  36% {
-    transform: translate3d(0, 4%, 0) scaleY(1.05);
-  }
-  66% {
-    transform: translate3d(0, 44%, 0) scaleY(0.72);
-  }
-  86% {
-    transform: translate3d(0, 18%, 0) scaleY(0.92);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .winter-flake,
-  .winter-bulb-lit,
-  .winter-drift {
+  .winter-bulb-lit {
     animation: none !important;
-  }
-  .winter-snowfall {
-    display: none;
-  }
-  .winter-drift {
-    transform: translate3d(0, 35%, 0);
   }
 }

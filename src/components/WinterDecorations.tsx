@@ -1,54 +1,6 @@
 "use client";
 
-import React from "react";
-
-type SnowflakeSpec = {
-  left: number;
-  size: number;
-  duration: number;
-  delay: number;
-  opacity: number;
-  crystal: boolean;
-  swayVariant: 1 | 2 | 3;
-};
-
-// Deterministic snowflake configuration across full screen width (avoids hydration mismatch)
-const SNOWFLAKES: SnowflakeSpec[] = [
-  { left: 2, size: 7, duration: 15, delay: -3, opacity: 0.85, crystal: false, swayVariant: 1 },
-  { left: 6, size: 13, duration: 20, delay: -11, opacity: 0.78, crystal: true, swayVariant: 2 },
-  { left: 10, size: 6, duration: 13, delay: -6, opacity: 0.72, crystal: false, swayVariant: 3 },
-  { left: 14, size: 9, duration: 17, delay: -14, opacity: 0.82, crystal: false, swayVariant: 1 },
-  { left: 19, size: 14, duration: 22, delay: -4, opacity: 0.76, crystal: true, swayVariant: 2 },
-  { left: 23, size: 6, duration: 14, delay: -9, opacity: 0.72, crystal: false, swayVariant: 3 },
-  { left: 28, size: 8, duration: 16, delay: -1, opacity: 0.8, crystal: false, swayVariant: 1 },
-  { left: 32, size: 12, duration: 19, delay: -16, opacity: 0.74, crystal: true, swayVariant: 2 },
-  { left: 37, size: 6, duration: 12, delay: -7, opacity: 0.7, crystal: false, swayVariant: 3 },
-  { left: 41, size: 9, duration: 18, delay: -12, opacity: 0.82, crystal: false, swayVariant: 1 },
-  { left: 46, size: 14, duration: 23, delay: -5, opacity: 0.75, crystal: true, swayVariant: 2 },
-  { left: 50, size: 7, duration: 15, delay: -10, opacity: 0.8, crystal: false, swayVariant: 3 },
-  { left: 54, size: 13, duration: 19, delay: -2, opacity: 0.82, crystal: true, swayVariant: 1 },
-  { left: 57, size: 8, duration: 16, delay: -13, opacity: 0.78, crystal: false, swayVariant: 2 },
-  { left: 60, size: 12, duration: 21, delay: -6, opacity: 0.8, crystal: true, swayVariant: 3 },
-  { left: 63, size: 7, duration: 14, delay: -15, opacity: 0.76, crystal: false, swayVariant: 1 },
-  { left: 66, size: 9, duration: 17, delay: -8, opacity: 0.84, crystal: false, swayVariant: 2 },
-  { left: 69, size: 14, duration: 22, delay: -1, opacity: 0.78, crystal: true, swayVariant: 3 },
-  { left: 72, size: 7, duration: 15, delay: -11, opacity: 0.76, crystal: false, swayVariant: 1 },
-  { left: 75, size: 13, duration: 20, delay: -4, opacity: 0.82, crystal: true, swayVariant: 2 },
-  { left: 78, size: 8, duration: 14, delay: -17, opacity: 0.8, crystal: false, swayVariant: 3 },
-  { left: 81, size: 10, duration: 18, delay: -3, opacity: 0.84, crystal: false, swayVariant: 1 },
-  { left: 84, size: 13, duration: 21, delay: -12, opacity: 0.78, crystal: true, swayVariant: 2 },
-  { left: 87, size: 7, duration: 15, delay: -6, opacity: 0.76, crystal: false, swayVariant: 3 },
-  { left: 90, size: 12, duration: 19, delay: -14, opacity: 0.82, crystal: true, swayVariant: 1 },
-  { left: 93, size: 8, duration: 16, delay: -2, opacity: 0.8, crystal: false, swayVariant: 2 },
-  { left: 96, size: 11, duration: 18, delay: -9, opacity: 0.78, crystal: true, swayVariant: 3 },
-  { left: 16, size: 7, duration: 19, delay: -18, opacity: 0.72, crystal: false, swayVariant: 2 },
-  { left: 48, size: 8, duration: 21, delay: -14, opacity: 0.78, crystal: false, swayVariant: 1 },
-  { left: 58, size: 6, duration: 13, delay: -7, opacity: 0.74, crystal: false, swayVariant: 3 },
-  { left: 67, size: 11, duration: 20, delay: -16, opacity: 0.78, crystal: true, swayVariant: 1 },
-  { left: 76, size: 7, duration: 16, delay: -5, opacity: 0.76, crystal: false, swayVariant: 2 },
-  { left: 86, size: 9, duration: 17, delay: -10, opacity: 0.82, crystal: false, swayVariant: 3 },
-  { left: 94, size: 6, duration: 13, delay: -12, opacity: 0.74, crystal: false, swayVariant: 1 },
-];
+import React, { useEffect, useRef } from "react";
 
 type BulbSpec = {
   x: number;
@@ -79,6 +31,373 @@ const GARLAND_BULBS: BulbSpec[] = Array.from({ length: 24 }, (_, idx) => {
   const group = ((idx % 4) + 1) as 1 | 2 | 3 | 4;
   return { x, y, color: palette.color, glow: palette.glow, group };
 });
+
+type Flake = {
+  x: number;
+  y: number;
+  r: number;
+  vy: number;
+  swayAmp: number;
+  swaySpeed: number;
+  phase: number;
+  angle: number;
+  spin: number;
+  crystal: boolean;
+  alpha: number;
+};
+
+type Puff = {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  r: number;
+};
+
+function WinterSnowCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    const COLS = 72;
+    const MIN_HEIGHT = 5;
+    const MAX_HEIGHT = 44;
+
+    // Front snowdrift height per column (grows where flakes actually land)
+    const front = new Float32Array(COLS);
+    // Back snowdrift height (soft delayed depth layer)
+    const back = new Float32Array(COLS);
+
+    const initDrifts = () => {
+      for (let i = 0; i < COLS; i++) {
+        const u = i / (COLS - 1);
+        const gentleWave =
+          Math.sin(u * Math.PI * 3.2) * 2.2 +
+          Math.cos(u * Math.PI * 6.5) * 1.1;
+        front[i] = Math.max(MIN_HEIGHT, 8 + gentleWave);
+        back[i] = Math.max(MIN_HEIGHT + 2, 12 + Math.sin((u + 0.18) * Math.PI * 4) * 2.8);
+      }
+    };
+    initDrifts();
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const FLAKE_COUNT = 38;
+    const flakes: Flake[] = [];
+    const puffs: Puff[] = [];
+
+    const spawnFlake = (randomY: boolean): Flake => {
+      const crystal = Math.random() < 0.36;
+      const r = crystal ? 4.8 + Math.random() * 3.4 : 2.3 + Math.random() * 2.6;
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * (height - 40) : -12 - Math.random() * 60,
+        r,
+        vy: crystal ? 26 + Math.random() * 20 : 34 + Math.random() * 28,
+        swayAmp: 12 + Math.random() * 18,
+        swaySpeed: 0.6 + Math.random() * 0.8,
+        phase: Math.random() * Math.PI * 2,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.9,
+        crystal,
+        alpha: 0.68 + Math.random() * 0.25,
+      };
+    };
+
+    for (let i = 0; i < FLAKE_COUNT; i++) {
+      flakes.push(spawnFlake(true));
+    }
+
+    // Natural thaw cycle: when average snow gets high, a brief gentle thaw melts it slightly
+    let thawing = false;
+    let thawTimer = 0;
+
+    const depositSnow = (x: number, radius: number) => {
+      const colFloat = (x / Math.max(1, width)) * (COLS - 1);
+      const center = Math.round(colFloat);
+      // Visible local mound right where the snowflake landed
+      const amount = radius * 0.42;
+      const spread = 3;
+
+      for (let d = -spread; d <= spread; d++) {
+        const idx = center + d;
+        if (idx < 0 || idx >= COLS) continue;
+        const weight = Math.exp(-(d * d) / 3.2);
+        const next = front[idx] + amount * weight;
+        front[idx] = next > MAX_HEIGHT ? MAX_HEIGHT : next;
+      }
+
+      // Tiny landing sparkle puff
+      if (puffs.length < 24) {
+        const clamped = Math.max(0, Math.min(COLS - 1, center));
+        puffs.push({
+          x,
+          y: height - front[clamped] + 1,
+          life: 0,
+          maxLife: 0.35,
+          r: radius * 0.9,
+        });
+      }
+    };
+
+    const relaxAndMelt = (dt: number) => {
+      // 1. Soft snow settling / avalanching between neighboring columns so mounds look organic
+      const maxSlope = 1.65;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < COLS - 1; i++) {
+          const diff = front[i] - front[i + 1];
+          if (Math.abs(diff) > maxSlope) {
+            const shift = (diff - Math.sign(diff) * maxSlope) * 0.28;
+            front[i] -= shift;
+            front[i + 1] += shift;
+          }
+        }
+      }
+
+      // 2. Compute average height to trigger natural occasional thawing
+      let sum = 0;
+      for (let i = 0; i < COLS; i++) sum += front[i];
+      const avg = sum / COLS;
+
+      if (!thawing && avg > 29) {
+        thawing = true;
+        thawTimer = 14 + Math.random() * 8; // gentle 14-22s partial thaw
+      } else if (thawing) {
+        thawTimer -= dt;
+        if (thawTimer <= 0 || avg < 11) {
+          thawing = false;
+        }
+      }
+
+      // 3. Apply very gentle compaction normally, or soft thaw during thaw phase
+      const meltRate = thawing ? 1.15 : 0.055;
+      for (let i = 0; i < COLS; i++) {
+        // Taller peaks compact slightly faster than valleys
+        const excess = Math.max(0, front[i] - MIN_HEIGHT);
+        const delta = meltRate * (0.45 + excess / MAX_HEIGHT) * dt;
+        front[i] = Math.max(MIN_HEIGHT, front[i] - delta);
+
+        // Back layer smoothly follows front layer with slight offset + height for 3D depth
+        const shiftedIdx = (i + 5) % COLS;
+        const targetBack = Math.min(MAX_HEIGHT + 6, front[shiftedIdx] * 1.12 + 4);
+        back[i] += (targetBack - back[i]) * Math.min(1, dt * 0.65);
+      }
+    };
+
+    const drawDriftLayer = (
+      arr: Float32Array,
+      fillStyle: string | CanvasGradient,
+      strokeStyle?: string
+    ) => {
+      const step = width / (COLS - 1);
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      ctx.lineTo(0, height - arr[0]);
+
+      for (let i = 0; i < COLS - 1; i++) {
+        const x0 = i * step;
+        const y0 = height - arr[i];
+        const x1 = (i + 1) * step;
+        const y1 = height - arr[i + 1];
+        const mx = (x0 + x1) * 0.5;
+        const my = (y0 + y1) * 0.5;
+        ctx.quadraticCurveTo(x0, y0, mx, my);
+      }
+
+      ctx.lineTo(width, height - arr[COLS - 1]);
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+
+      if (strokeStyle) {
+        ctx.beginPath();
+        ctx.moveTo(0, height - arr[0]);
+        for (let i = 0; i < COLS - 1; i++) {
+          const x0 = i * step;
+          const y0 = height - arr[i];
+          const x1 = (i + 1) * step;
+          const y1 = height - arr[i + 1];
+          ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+        }
+        ctx.lineTo(width, height - arr[COLS - 1]);
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    };
+
+    const drawCrystal = (x: number, y: number, r: number, angle: number, alpha: number) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round";
+
+      // Icy-blue outer stroke so crystal is visible over white cards too
+      ctx.strokeStyle = "#6bb5f5";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3;
+        const dx = Math.cos(a) * r;
+        const dy = Math.sin(a) * r;
+        ctx.moveTo(-dx, -dy);
+        ctx.lineTo(dx, dy);
+      }
+      ctx.stroke();
+
+      // Bright white inner sparkle
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawDot = (x: number, y: number, r: number, alpha: number) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#b5dcff";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x - r * 0.22, y - r * 0.22, r * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const renderFrame = (dt: number, elapsed: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      // Update & draw flakes
+      if (!prefersReduced) {
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.y += f.vy * dt;
+          f.angle += f.spin * dt;
+          const swayX = Math.sin(elapsed * f.swaySpeed + f.phase) * f.swayAmp;
+          const drawX = ((f.x + swayX) % width + width) % width;
+
+          const colIdx = Math.max(
+            0,
+            Math.min(COLS - 1, Math.round((drawX / Math.max(1, width)) * (COLS - 1)))
+          );
+          const surfaceY = height - front[colIdx];
+
+          if (f.y >= surfaceY) {
+            depositSnow(drawX, f.r);
+            flakes[i] = spawnFlake(false);
+            continue;
+          }
+
+          if (f.crystal) {
+            drawCrystal(drawX, f.y, f.r, f.angle, f.alpha);
+          } else {
+            drawDot(drawX, f.y, f.r, f.alpha);
+          }
+        }
+
+        relaxAndMelt(dt);
+      }
+
+      // Draw back icy drift layer
+      const backGrad = ctx.createLinearGradient(0, height - MAX_HEIGHT - 10, 0, height);
+      backGrad.addColorStop(0, "rgba(196, 224, 250, 0.78)");
+      backGrad.addColorStop(1, "rgba(218, 237, 254, 0.88)");
+      drawDriftLayer(back, backGrad);
+
+      // Draw front snowbank layer (grows directly where snowflakes hit)
+      const frontGrad = ctx.createLinearGradient(0, height - MAX_HEIGHT, 0, height);
+      frontGrad.addColorStop(0, "rgba(255, 255, 255, 0.97)");
+      frontGrad.addColorStop(1, "rgba(241, 248, 255, 0.99)");
+      drawDriftLayer(front, frontGrad, "rgba(176, 213, 246, 0.85)");
+
+      // Draw tiny landing glints where flakes just touched down
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          puffs.splice(i, 1);
+          continue;
+        }
+        const progress = p.life / p.maxLife;
+        ctx.save();
+        ctx.globalAlpha = (1 - progress) * 0.75;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - progress * 3, p.r * (0.7 + progress * 0.7), 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+
+    if (prefersReduced) {
+      renderFrame(0, 0);
+      window.addEventListener("resize", resize);
+      return () => window.removeEventListener("resize", resize);
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let elapsed = 0;
+    let paused = false;
+
+    const tick = (now: number) => {
+      if (paused) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      elapsed += dt;
+      renderFrame(dt, elapsed);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const onVisibility = () => {
+      paused = document.hidden;
+      if (!paused) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      } else if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVisibility);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="winter-snow-canvas" aria-hidden="true" />;
+}
 
 export function WinterOverlay() {
   return (
@@ -122,100 +441,8 @@ export function WinterOverlay() {
         </svg>
       </div>
 
-      {/* Gentle Falling Snow across entire viewport */}
-      <div className="winter-snowfall" aria-hidden="true">
-        {SNOWFLAKES.map((flake, i) => (
-          <span
-            key={i}
-            className={`winter-flake winter-flake-sway-${flake.swayVariant}${
-              flake.crystal ? " winter-flake-crystal" : ""
-            }`}
-            style={{
-              left: `${flake.left}%`,
-              width: `${flake.size}px`,
-              height: `${flake.size}px`,
-              opacity: flake.opacity,
-              animationDuration: `${flake.duration}s`,
-              animationDelay: `${flake.delay}s`,
-            }}
-          >
-            {flake.crystal ? (
-              <svg
-                viewBox="0 0 24 24"
-                width={flake.size}
-                height={flake.size}
-                fill="none"
-              >
-                <path
-                  d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"
-                  stroke="#6cb5f5"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="12" cy="12" r="2.2" fill="#8bc7fa" />
-              </svg>
-            ) : null}
-          </span>
-        ))}
-      </div>
-
-      {/* Organic growing & gently melting snowdrifts along the bottom edge */}
-      <div className="winter-drifts" aria-hidden="true">
-        {/* Back icy-blue drift layer */}
-        <svg
-          className="winter-drift winter-drift-back"
-          viewBox="0 0 1920 72"
-          width="1920"
-          height="72"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0 72 V34 C160 12 310 42 490 26 C670 10 830 44 1010 30 C1190 16 1350 40 1540 22 C1700 8 1820 26 1920 18 V72 Z"
-            fill="#c6e2fb"
-          />
-        </svg>
-
-        {/* Middle frosted snow layer */}
-        <svg
-          className="winter-drift winter-drift-mid"
-          viewBox="0 0 1920 64"
-          width="1920"
-          height="64"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0 64 V24 C190 38 360 10 560 28 C760 44 920 14 1140 30 C1340 44 1520 14 1720 28 C1810 34 1870 22 1920 16 V64 Z"
-            fill="#e5f2ff"
-          />
-        </svg>
-
-        {/* Front bright snowbank layer */}
-        <svg
-          className="winter-drift winter-drift-front"
-          viewBox="0 0 1920 52"
-          width="1920"
-          height="52"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0 52 V18 C140 6 280 30 450 22 C630 12 790 36 980 26 C1160 16 1330 34 1520 18 C1680 6 1810 24 1920 12 V52 Z"
-            fill="#ffffff"
-          />
-          <path
-            d="M0 18 C140 6 280 30 450 22 C630 12 790 36 980 26 C1160 16 1330 34 1520 18 C1680 6 1810 24 1920 12"
-            fill="none"
-            stroke="#cbe4fa"
-            strokeWidth="2"
-            opacity="0.85"
-          />
-        </svg>
-      </div>
+      {/* Interactive-physics falling snow + landing-driven bottom snowdrifts */}
+      <WinterSnowCanvas />
     </>
   );
 }
