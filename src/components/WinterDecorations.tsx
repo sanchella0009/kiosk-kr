@@ -164,6 +164,58 @@ export function WinterOverlay() {
           </span>
         ))}
       </div>
+
+      {/* Organic growing & gently melting snowdrifts along the bottom edge */}
+      <div className="winter-drifts" aria-hidden="true">
+        {/* Back icy-blue drift layer */}
+        <svg
+          className="winter-drift winter-drift-back"
+          viewBox="0 0 1920 72"
+          width="1920"
+          height="72"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0 72 V34 C160 12 310 42 490 26 C670 10 830 44 1010 30 C1190 16 1350 40 1540 22 C1700 8 1820 26 1920 18 V72 Z"
+            fill="#c6e2fb"
+          />
+        </svg>
+
+        {/* Middle frosted snow layer */}
+        <svg
+          className="winter-drift winter-drift-mid"
+          viewBox="0 0 1920 64"
+          width="1920"
+          height="64"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0 64 V24 C190 38 360 10 560 28 C760 44 920 14 1140 30 C1340 44 1520 14 1720 28 C1810 34 1870 22 1920 16 V64 Z"
+            fill="#e5f2ff"
+          />
+        </svg>
+
+        {/* Front bright snowbank layer */}
+        <svg
+          className="winter-drift winter-drift-front"
+          viewBox="0 0 1920 52"
+          width="1920"
+          height="52"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0 52 V18 C140 6 280 30 450 22 C630 12 790 36 980 26 C1160 16 1330 34 1520 18 C1680 6 1810 24 1920 12 V52 Z"
+            fill="#ffffff"
+          />
+          <path
+            d="M0 18 C140 6 280 30 450 22 C630 12 790 36 980 26 C1160 16 1330 34 1520 18 C1680 6 1810 24 1920 12"
+            fill="none"
+            stroke="#cbe4fa"
+            strokeWidth="2"
+            opacity="0.85"
+          />
+        </svg>
+      </div>
     </>
   );
 }
