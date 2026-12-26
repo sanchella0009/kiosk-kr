@@ -6,6 +6,22 @@ import { MediaPanel } from "@/components/MediaPanel";
 import { formatDate } from "@/lib/date";
 import { SongSuggestPanel } from "@/components/SongSuggestPanel";
 import { WinterCountdown, WinterHeroDecor, WinterOverlay } from "@/components/WinterDecorations";
+import { WeatherIcon } from "@/components/WeatherIcon";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarDays,
+  Info,
+  Music,
+  Scale,
+  Snowflake,
+  Sparkles,
+  Star,
+  Trophy,
+  UserCheck,
+  Users,
+  UtensilsCrossed,
+} from "lucide-react";
 
 type Section = {
   id: string;
@@ -239,7 +255,7 @@ export function KioskClient({ initialData }: Props) {
     lastActivityRef.current = Date.now();
     trackEvent("CLICK", "music");
     if (!isOnline) {
-      openMusicModal("⚠️ данная функция не доступна", "Нет связи с сервером.");
+      openMusicModal("Функция временно недоступна", "Нет связи с сервером.");
       return;
     }
     try {
@@ -248,7 +264,7 @@ export function KioskClient({ initialData }: Props) {
       const data = (await res.json()) as { enabled: boolean; message?: string };
       if (!data.enabled) {
         openMusicModal(
-          "⚠️ данная функция не доступна",
+          "Функция временно недоступна",
           data.message || "Предложения временно отключены."
         );
         return;
@@ -256,7 +272,7 @@ export function KioskClient({ initialData }: Props) {
       onSelect("music");
     } catch {
       openMusicModal(
-        "⚠️ данная функция не доступна",
+        "Функция временно недоступна",
         "Сервис недоступен. Попробуйте позже."
       );
     }
@@ -677,12 +693,16 @@ export function KioskClient({ initialData }: Props) {
       month: "short",
     }).format(new Date(iso));
 
+  const isNewYearSeason =
+    (now.getMonth() === 0 && now.getDate() <= 10) ||
+    now.getMonth() === 11 ||
+    (now.getMonth() === 10 && now.getDate() >= 15);
   const winterBadgeText =
     now.getMonth() === 0 && now.getDate() <= 10
-      ? "✨ С Новым годом!"
-      : now.getMonth() === 11 || (now.getMonth() === 10 && now.getDate() >= 15)
-      ? "✨ С наступающим Новым годом!"
-      : "❄️ Зимняя смена";
+      ? "С Новым годом!"
+      : isNewYearSeason
+      ? "С наступающим Новым годом!"
+      : "Зимняя смена";
 
   return (
     <main className={isWinterTheme ? "page winter-theme" : "page"}>
@@ -696,7 +716,12 @@ export function KioskClient({ initialData }: Props) {
                 {isWinterTheme ? <WinterHeroDecor /> : null}
                 {isWinterTheme ? (
                   <div className="winter-hero-badge" suppressHydrationWarning>
-                    {winterBadgeText}
+                    {isNewYearSeason ? (
+                      <Sparkles size={13} strokeWidth={2.2} aria-hidden />
+                    ) : (
+                      <Snowflake size={13} strokeWidth={2.2} aria-hidden />
+                    )}
+                    <span>{winterBadgeText}</span>
                   </div>
                 ) : null}
                 <h1>Добро пожаловать в Красную Горку!</h1>
@@ -708,9 +733,9 @@ export function KioskClient({ initialData }: Props) {
                     <strong>Погода</strong>
                     <div className="weather-sub">{locationName}</div>
                   </div>
-                  {weather?.now?.icon ? (
+                  {weather?.now ? (
                     <div className="weather-icon" aria-hidden>
-                      {weather.now.icon}
+                      <WeatherIcon code={weather.now.code} size={34} />
                     </div>
                   ) : null}
                 </div>
@@ -737,9 +762,9 @@ export function KioskClient({ initialData }: Props) {
                 <div className="weather-days">
                   {weather?.days?.slice(0, 3).map((day) => (
                     <div key={day.date} className="weather-day">
-                      <div>
-                        {day.icon ? <span>{day.icon} </span> : null}
-                        {day.date}
+                      <div className="weather-day-head">
+                        <WeatherIcon code={day.code} size={16} />
+                        <span>{day.date}</span>
                       </div>
                       <div>
                         {day.tempMax ?? "—"}° / {day.tempMin ?? "—"}°
@@ -753,46 +778,71 @@ export function KioskClient({ initialData }: Props) {
 
           {panel === "home" ? (
             <div className="nav-grid">
-            <button className="nav-btn" onClick={() => onSelect("schedule")}>
-              📅 Расписание
-            </button>
-            <button className="nav-btn" onClick={() => onSelect("menu")}>
-              🍲 Меню
-            </button>
-            <button className="nav-btn" onClick={() => onSelect("review")}>
-              ⭐ Отзывы
-            </button>
-            <button className="nav-btn" onClick={onMusicClick}>
-              🎵 Предложить песню
-            </button>
-             {hasCounselors ? (
-              <button className="nav-btn" onClick={() => onSelect("counselors")}>
-                👥 Сотрудники смены
+              <button className="nav-btn" onClick={() => onSelect("schedule")}>
+                <span className="nav-btn-icon" aria-hidden>
+                  <CalendarDays size={20} strokeWidth={2.1} />
+                </span>
+                <span>Расписание</span>
               </button>
-            ) : null}
-            {hasSquads ? (
-              <>
-                <button className="nav-btn" onClick={() => onSelect("squads")}>
-                  👥 Отряды
+              <button className="nav-btn" onClick={() => onSelect("menu")}>
+                <span className="nav-btn-icon" aria-hidden>
+                  <UtensilsCrossed size={20} strokeWidth={2.1} />
+                </span>
+                <span>Меню</span>
+              </button>
+              <button className="nav-btn" onClick={() => onSelect("review")}>
+                <span className="nav-btn-icon" aria-hidden>
+                  <Star size={20} strokeWidth={2.1} />
+                </span>
+                <span>Отзывы</span>
+              </button>
+              <button className="nav-btn" onClick={onMusicClick}>
+                <span className="nav-btn-icon" aria-hidden>
+                  <Music size={20} strokeWidth={2.1} />
+                </span>
+                <span>Предложить песню</span>
+              </button>
+              {hasCounselors ? (
+                <button className="nav-btn" onClick={() => onSelect("counselors")}>
+                  <span className="nav-btn-icon" aria-hidden>
+                    <UserCheck size={20} strokeWidth={2.1} />
+                  </span>
+                  <span>Сотрудники смены</span>
                 </button>
-                <button className="nav-btn" onClick={() => onSelect("ratings")}>
-                  🏆 Рейтинг отрядов
-                </button>
-              </>
-            ) : null}
-            {data.sections.map((section) => (
-              <button
-                key={section.id}
+              ) : null}
+              {hasSquads ? (
+                <>
+                  <button className="nav-btn" onClick={() => onSelect("squads")}>
+                    <span className="nav-btn-icon" aria-hidden>
+                      <Users size={20} strokeWidth={2.1} />
+                    </span>
+                    <span>Отряды</span>
+                  </button>
+                  <button className="nav-btn" onClick={() => onSelect("ratings")}>
+                    <span className="nav-btn-icon" aria-hidden>
+                      <Trophy size={20} strokeWidth={2.1} />
+                    </span>
+                    <span>Рейтинг отрядов</span>
+                  </button>
+                </>
+              ) : null}
+              {data.sections.map((section) => (
+                <button
+                  key={section.id}
                   className="nav-btn"
                   onClick={() => openSection(section.id)}
                 >
-                  ℹ️ {section.title}
+                  <span className="nav-btn-icon" aria-hidden>
+                    <Info size={20} strokeWidth={2.1} />
+                  </span>
+                  <span>{section.title}</span>
                 </button>
               ))}
             </div>
           ) : (
             <button className="btn-ghost btn-back" onClick={() => onSelect("home")}>
-              ← Назад
+              <ArrowLeft size={18} strokeWidth={2.2} aria-hidden />
+              <span>Назад</span>
             </button>
           )}
 
@@ -1450,8 +1500,9 @@ export function KioskClient({ initialData }: Props) {
 
                   {/* Squads of the Day Section */}
                   <div>
-                    <h3 style={{ fontSize: 22, fontWeight: 700, color: "var(--accent)", borderBottom: "2px solid var(--bg-deep)", paddingBottom: 8, marginBottom: 20 }}>
-                      ⭐ Отряды дня
+                    <h3 style={{ fontSize: 22, fontWeight: 700, color: "var(--accent)", borderBottom: "2px solid var(--bg-deep)", paddingBottom: 8, marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                      <Star size={20} strokeWidth={2.2} fill="currentColor" aria-hidden />
+                      <span>Отряды дня</span>
                     </h3>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
                       {shiftDates.map((dateStr) => {
@@ -1462,8 +1513,9 @@ export function KioskClient({ initialData }: Props) {
 
                         return (
                           <div key={dateStr} className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12, minHeight: 120 }}>
-                            <div style={{ fontWeight: 700, color: "var(--accent)", borderBottom: "1px solid #f9ebd2", paddingBottom: 6 }}>
-                              📅 {formattedDate}
+                            <div style={{ fontWeight: 700, color: "var(--accent)", borderBottom: "1px solid var(--bg-deep)", paddingBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                              <CalendarDays size={15} strokeWidth={2.1} aria-hidden />
+                              <span>{formattedDate}</span>
                             </div>
                             <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, justifyContent: "center" }}>
                               {activeSods.length === 0 ? (
@@ -1475,7 +1527,7 @@ export function KioskClient({ initialData }: Props) {
                                   return (
                                     <div key={sod.squadId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                                       <span style={{ fontWeight: 600, fontSize: 14 }}>{sq.name}</span>
-                                      <span style={{ fontSize: 16, color: "#ffc107" }}>⭐</span>
+                                      <Star size={16} strokeWidth={2} color="#e5a00d" fill="#f6c142" aria-hidden />
                                     </div>
                                   );
                                 })
@@ -1489,8 +1541,9 @@ export function KioskClient({ initialData }: Props) {
 
                   {/* Penalties and Rewards Section */}
                   <div>
-                    <h3 style={{ fontSize: 22, fontWeight: 700, color: "var(--accent)", borderBottom: "2px solid var(--bg-deep)", paddingBottom: 8, marginBottom: 20 }}>
-                      ⚖️ Штрафы и поощрения
+                    <h3 style={{ fontSize: 22, fontWeight: 700, color: "var(--accent)", borderBottom: "2px solid var(--bg-deep)", paddingBottom: 8, marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                      <Scale size={20} strokeWidth={2.2} aria-hidden />
+                      <span>Штрафы и поощрения</span>
                     </h3>
                     {(!data.penaltiesRewards || data.penaltiesRewards.length === 0) ? (
                       <div style={{ fontStyle: "italic", color: "var(--ink-muted)", padding: 16, background: "#fff", borderRadius: 12, border: "1px solid #f3d6a0" }}>
@@ -1507,7 +1560,10 @@ export function KioskClient({ initialData }: Props) {
                           return (
                             <div key={item.id} className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8, background: "#fff" }}>
                               <div style={{ display: "flex", alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #f9ebd2", paddingBottom: 6 }}>
-                                <span style={{ fontWeight: 700, color: "var(--accent)" }}>📅 {formattedDate}</span>
+                                <span style={{ fontWeight: 700, color: "var(--accent)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                  <CalendarDays size={15} strokeWidth={2.1} aria-hidden />
+                                  <span>{formattedDate}</span>
+                                </span>
                                 <span
                                   style={{
                                     fontWeight: 700,
@@ -1563,6 +1619,9 @@ export function KioskClient({ initialData }: Props) {
       {musicModal.open ? (
         <div className="kiosk-modal">
           <div className="kiosk-modal-card">
+            <div className="kiosk-modal-icon" aria-hidden>
+              <AlertTriangle size={28} strokeWidth={2.1} />
+            </div>
             <div className="kiosk-modal-title">{musicModal.title}</div>
             <div className="kiosk-modal-text">{musicModal.message}</div>
             <button className="btn-primary" type="button" onClick={closeMusicModal}>

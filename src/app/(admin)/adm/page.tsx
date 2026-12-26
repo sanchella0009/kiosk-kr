@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import Link from "next/link";
+import { AlertTriangle, Images, Info, Music, Star } from "lucide-react";
 import { getWinterTheme } from "@/app/actions/theme";
 import { WinterThemeToggle } from "@/components/admin/WinterThemeToggle";
 
@@ -19,14 +20,14 @@ export default async function AdminHomePage() {
     {
       label: "Медиа-файлы",
       num: mediaCount,
-      icon: "🖼️",
+      icon: Images,
       href: "/adm/media",
       actionText: "Управлять слайдами",
     },
     {
       label: "Отзывы на модерации",
       num: reviewsPending,
-      icon: "⭐",
+      icon: Star,
       href: "/adm/reviews",
       actionText: "Перейти к модерации",
       isAlert: reviewsPending > 0,
@@ -34,14 +35,14 @@ export default async function AdminHomePage() {
     {
       label: "Разделы киоска",
       num: sectionsCount,
-      icon: "ℹ️",
+      icon: Info,
       href: "/adm/sections",
       actionText: "Редактировать разделы",
     },
     {
       label: "Заявки на песни",
       num: songsCount,
-      icon: "🎵",
+      icon: Music,
       href: "/adm/songs",
       actionText: "Посмотреть заявки",
     },
@@ -59,32 +60,43 @@ export default async function AdminHomePage() {
       <WinterThemeToggle initialEnabled={winterTheme} />
 
       <div className="dashboard-grid">
-        {stats.map((stat, i) => (
-          <Link href={stat.href} key={i} className="stat-card">
-            <div className="stat-icon" style={stat.isAlert ? { background: "#ffebeb", borderColor: "#ffd1d1" } : undefined}>
-              {stat.icon}
-            </div>
-            <div className="stat-info">
+        {stats.map((stat, i) => {
+          const Icon = stat.icon;
+          return (
+            <Link href={stat.href} key={i} className="stat-card">
               <div
-                className="stat-num"
-                style={stat.isAlert ? { color: "#c53030" } : undefined}
+                className="stat-icon"
+                style={
+                  stat.isAlert
+                    ? { background: "#ffebeb", borderColor: "#ffd1d1", color: "#c53030" }
+                    : { color: "var(--accent)" }
+                }
+                aria-hidden
               >
-                {stat.num}
+                <Icon size={24} strokeWidth={2.1} />
               </div>
-              <div className="stat-label">{stat.label}</div>
-              <span className="stat-action">
-                {stat.actionText} &rarr;
-              </span>
-            </div>
-          </Link>
-        ))}
+              <div className="stat-info">
+                <div
+                  className="stat-num"
+                  style={stat.isAlert ? { color: "#c53030" } : undefined}
+                >
+                  {stat.num}
+                </div>
+                <div className="stat-label">{stat.label}</div>
+                <span className="stat-action">
+                  {stat.actionText} &rarr;
+                </span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
       {reviewsPending > 0 && (
         <div
           className="admin-card"
           style={{
-            border: "2px solid #fed7d7",
+            border: "1.5px solid #fed7d7",
             background: "#fff5f5",
             display: "flex",
             alignItems: "center",
@@ -96,7 +108,8 @@ export default async function AdminHomePage() {
         >
           <div>
             <h3 style={{ color: "#c53030", display: "flex", alignItems: "center", gap: 8 }}>
-              ⚠️ Требуется внимание
+              <AlertTriangle size={20} strokeWidth={2.2} aria-hidden />
+              <span>Требуется внимание</span>
             </h3>
             <p style={{ color: "#9b2c2c", marginTop: 4, fontSize: 15 }}>
               У вас есть новые отзывы ({reviewsPending}), ожидающие проверки. Они не будут показаны на киоске до тех пор, пока вы их не одобрите.

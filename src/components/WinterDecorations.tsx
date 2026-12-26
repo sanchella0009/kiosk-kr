@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { Snowflake, TreePine } from "lucide-react";
 
 type BulbSpec = {
   x: number;
@@ -527,7 +528,7 @@ export function WinterCountdown({ now }: CountdownProps) {
   if (month === 0 && day <= 10) {
     return (
       <div className="winter-countdown winter-countdown-celebrate" suppressHydrationWarning>
-        <span className="winter-countdown-icon" aria-hidden="true">🎄</span>
+        <TreePine size={16} strokeWidth={2.2} className="winter-countdown-icon" aria-hidden="true" />
         <span>С Новым {year} годом! Волшебной смены!</span>
       </div>
     );
@@ -548,7 +549,8 @@ export function WinterCountdown({ now }: CountdownProps) {
     return (
       <div className="winter-countdown" suppressHydrationWarning>
         <span className="winter-countdown-label">
-          🎄 До Нового {nextYear} года:
+          <TreePine size={15} strokeWidth={2.2} aria-hidden="true" />
+          До Нового {nextYear} года:
         </span>
         <span className="winter-countdown-timer">
           {days > 0 ? `${days} ${pluralDays(days)} ` : ""}
@@ -561,7 +563,7 @@ export function WinterCountdown({ now }: CountdownProps) {
   // Any other winter day (e.g. Jan 11 - Feb 28)
   return (
     <div className="winter-countdown" suppressHydrationWarning>
-      <span className="winter-countdown-icon" aria-hidden="true">❄️</span>
+      <Snowflake size={15} strokeWidth={2.2} className="winter-countdown-icon" aria-hidden="true" />
       <span>Зимняя сказка в Красной Горке</span>
     </div>
   );

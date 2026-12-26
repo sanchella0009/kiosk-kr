@@ -1,4 +1,11 @@
 import { prisma } from "@/lib/db";
+import {
+  Activity,
+  BarChart3,
+  Monitor,
+  MousePointerClick,
+  Users,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -21,11 +28,13 @@ export default async function AnalyticsAdminPage() {
 
   // Target translation map for presentation
   const targetMap: Record<string, string> = {
-    schedule: "📅 Расписание",
-    menu: "🍲 Меню",
-    review: "⭐ Отзывы",
-    music: "🎵 Предложить песню",
-    counselors: "👥 Сотрудники смены",
+    schedule: "Расписание",
+    menu: "Меню",
+    review: "Отзывы",
+    music: "Предложить песню",
+    counselors: "Сотрудники смены",
+    squads: "Отряды",
+    ratings: "Рейтинг отрядов",
   };
 
   const formattedClicks = clicksGrouped.map((item) => {
@@ -33,7 +42,7 @@ export default async function AnalyticsAdminPage() {
     if (targetMap[item.target]) {
       name = targetMap[item.target];
     } else if (item.target.startsWith("section:")) {
-      name = `ℹ️ Раздел: ${item.target.replace("section:", "")}`;
+      name = `Раздел: ${item.target.replace("section:", "")}`;
     }
     return {
       name,
@@ -99,7 +108,10 @@ export default async function AnalyticsAdminPage() {
     <div className="list" style={{ gap: 24 }}>
       {/* Title Header Card */}
       <div className="admin-card">
-        <h1>📊 Статистика использования</h1>
+        <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <BarChart3 size={28} strokeWidth={2.1} color="var(--accent)" aria-hidden />
+          <span>Статистика использования</span>
+        </h1>
         <p style={{ color: "var(--ink-muted)", marginTop: 4 }}>
           Показатели посещаемости киосков, популярности разделов меню и активности устройств в режиме реального времени.
         </p>
@@ -108,7 +120,9 @@ export default async function AnalyticsAdminPage() {
       {/* Grid of Key Metrics */}
       <div className="dashboard-grid" style={{ marginTop: 0 }}>
         <div className="stat-card">
-          <div className="stat-icon" style={{ background: "#eef2ff", borderColor: "#c7d2fe" }}>👥</div>
+          <div className="stat-icon" style={{ background: "#eef2ff", borderColor: "#c7d2fe", color: "#4338ca" }} aria-hidden>
+            <Users size={24} strokeWidth={2.1} />
+          </div>
           <div className="stat-info">
             <div className="stat-num">{totalVisits}</div>
             <div className="stat-label">Всего посещений</div>
@@ -116,7 +130,9 @@ export default async function AnalyticsAdminPage() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{ background: "#ecfdf5", borderColor: "#a7f3d0" }}>🖥️</div>
+          <div className="stat-icon" style={{ background: "#ecfdf5", borderColor: "#a7f3d0", color: "#047857" }} aria-hidden>
+            <Monitor size={24} strokeWidth={2.1} />
+          </div>
           <div className="stat-info">
             <div className="stat-num">{uniqueKiosksCount}</div>
             <div className="stat-label">Уникальных киосков</div>
@@ -124,7 +140,9 @@ export default async function AnalyticsAdminPage() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{ background: "#fff7ed", borderColor: "#ffedd5" }}>⚡</div>
+          <div className="stat-icon" style={{ background: "#fff7ed", borderColor: "#fed7aa", color: "#c2410c" }} aria-hidden>
+            <MousePointerClick size={24} strokeWidth={2.1} />
+          </div>
           <div className="stat-info">
             <div className="stat-num">{totalClicks}</div>
             <div className="stat-label">Взаимодействий (кликов)</div>
@@ -148,17 +166,16 @@ export default async function AnalyticsAdminPage() {
                   <div key={index} style={{ display: "grid", gap: 6 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 700 }}>
                       <span>{click.name}</span>
-                      <span style={{ color: "var(--accent)" }}>{click.count}</span>
+                      <span style={{ color: "var(--accent)", fontVariantNumeric: "tabular-nums" }}>{click.count}</span>
                     </div>
-                    <div style={{ height: 12, background: "var(--bg-deep)", borderRadius: 6, overflow: "hidden" }}>
-                      <div 
-                        style={{ 
-                          height: "100%", 
-                          width: `${percentage}%`, 
-                          background: "var(--accent)", 
-                          borderRadius: 6,
-                          transition: "width 0.5s ease" 
-                        }} 
+                    <div style={{ height: 10, background: "var(--bg-deep)", borderRadius: 999, overflow: "hidden" }}>
+                      <div
+                        style={{
+                          height: "100%",
+                          width: `${percentage}%`,
+                          background: "var(--accent)",
+                          borderRadius: 999,
+                        }}
                       />
                     </div>
                   </div>
@@ -170,37 +187,38 @@ export default async function AnalyticsAdminPage() {
 
         {/* Daily Visits Chart */}
         <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <h2>Активность по дням (визиты)</h2>
-          <div 
-            style={{ 
-              display: "flex", 
-              justifyContent: "space-between", 
-              alignItems: "flex-end", 
-              height: 180, 
-              padding: "24px 10px 10px 10px", 
-              background: "#fffdf9", 
-              borderRadius: 14, 
-              border: "2px solid #f3e4cc",
-              marginTop: 8
+          <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Activity size={20} strokeWidth={2.2} color="var(--accent)" aria-hidden />
+            <span>Активность по дням (визиты)</span>
+          </h2>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              height: 180,
+              padding: "24px 10px 10px 10px",
+              background: "#fffdf9",
+              borderRadius: 14,
+              border: "1.5px solid #f3e4cc",
+              marginTop: 8,
             }}
           >
             {chartData.map((day, i) => {
-              // Calculate height between 10% and 100% of container height (130px max bar height)
               const height = maxVisitCount > 0 ? Math.max(10, Math.round((day.count / maxVisitCount) * 120)) : 10;
               return (
                 <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, gap: 10 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent)" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent)", fontVariantNumeric: "tabular-nums" }}>
                     {day.count}
                   </span>
-                  <div 
-                    style={{ 
-                      width: 24, 
-                      height: height, 
-                      background: "var(--accent)", 
+                  <div
+                    style={{
+                      width: 24,
+                      height: height,
+                      background: "var(--accent)",
                       borderRadius: "6px 6px 0 0",
-                      transition: "height 0.3s ease",
-                      boxShadow: "0 2px 6px rgba(232, 106, 51, 0.15)"
-                    }} 
+                      boxShadow: "0 2px 6px rgba(232, 106, 51, 0.15)",
+                    }}
                   />
                   <span style={{ fontSize: 11, fontWeight: 700, color: "var(--ink-muted)", whiteSpace: "nowrap" }}>
                     {day.label}
@@ -234,43 +252,46 @@ export default async function AnalyticsAdminPage() {
                 </tr>
               ) : (
                 activeKiosks.map((kiosk) => (
-                  <tr 
-                    key={kiosk.id} 
-                    style={{ 
-                      borderBottom: "1px solid var(--bg-deep)", 
+                  <tr
+                    key={kiosk.id}
+                    style={{
+                      borderBottom: "1px solid var(--bg-deep)",
                       fontSize: 15,
-                      background: kiosk.isOnline ? "rgba(207, 232, 208, 0.1)" : "transparent"
+                      background: kiosk.isOnline ? "rgba(207, 232, 208, 0.14)" : "transparent",
                     }}
                   >
                     <td style={{ padding: "14px 16px", fontWeight: 700 }}>
-                      🖥️ {kiosk.id}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        <Monitor size={17} strokeWidth={2.1} color="var(--ink-muted)" aria-hidden />
+                        <span>{kiosk.id}</span>
+                      </span>
                     </td>
                     <td style={{ padding: "14px 16px" }}>
-                      <span 
-                        style={{ 
-                          display: "inline-flex", 
-                          alignItems: "center", 
-                          gap: 6, 
-                          fontSize: 13, 
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 13,
                           fontWeight: 700,
-                          color: kiosk.isOnline ? "#1f5f2c" : "var(--ink-muted)" 
+                          color: kiosk.isOnline ? "#1f5f2c" : "var(--ink-muted)",
                         }}
                       >
-                        <span 
-                          style={{ 
-                            width: 8, 
-                            height: 8, 
-                            borderRadius: "50%", 
-                            background: kiosk.isOnline ? "#22c55e" : "#9ca3af" 
-                          }} 
+                        <span
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: "50%",
+                            background: kiosk.isOnline ? "#22c55e" : "#9ca3af",
+                          }}
                         />
                         {kiosk.isOnline ? "В сети (Online)" : "Не в сети"}
                       </span>
                     </td>
-                    <td style={{ padding: "14px 16px", color: "var(--accent)", fontWeight: 700 }}>
+                    <td style={{ padding: "14px 16px", color: "var(--accent)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
                       {kiosk.eventCount}
                     </td>
-                    <td style={{ padding: "14px 16px", color: "var(--ink-muted)" }}>
+                    <td style={{ padding: "14px 16px", color: "var(--ink-muted)", fontVariantNumeric: "tabular-nums" }}>
                       {kiosk.lastActive ? kiosk.lastActive.toLocaleString("ru-RU") : "—"}
                     </td>
                   </tr>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 
 export function CleanupUploadsButton() {
   const [status, setStatus] = useState<string | null>(null);
@@ -29,12 +30,28 @@ export function CleanupUploadsButton() {
   };
 
   return (
-    <div style={{ marginTop: 16 }}>
-      <button className="btn-ghost" type="button" onClick={onClick} disabled={loading}>
-        {loading ? "Очистка..." : "Очистить uploads"}
+    <div style={{ marginTop: 12 }}>
+      <button
+        className="btn-ghost"
+        type="button"
+        onClick={onClick}
+        disabled={loading}
+        style={{
+          width: "100%",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          fontSize: 14,
+        }}
+      >
+        <Trash2 size={15} strokeWidth={2.1} aria-hidden />
+        <span>{loading ? "Очистка..." : "Очистить uploads"}</span>
       </button>
       {status ? (
-        <div style={{ marginTop: 8, color: "var(--ink-muted)" }}>{status}</div>
+        <div style={{ marginTop: 8, fontSize: 13, color: "var(--ink-muted)" }}>
+          {status}
+        </div>
       ) : null}
     </div>
   );

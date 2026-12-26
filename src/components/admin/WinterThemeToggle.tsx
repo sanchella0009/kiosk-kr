@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Snowflake } from "lucide-react";
 import { setWinterThemeAction } from "@/app/actions/theme";
 
 type Props = {
@@ -44,7 +45,7 @@ export function WinterThemeToggle({ initialEnabled }: Props) {
         background: enabled
           ? "linear-gradient(135deg, #f0f7ff 0%, #ffffff 60%, #f3fbf7 100%)"
           : undefined,
-        border: enabled ? "2px solid #b8d6f0" : undefined,
+        border: enabled ? "1.5px solid #b8d6f0" : undefined,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -55,13 +56,14 @@ export function WinterThemeToggle({ initialEnabled }: Props) {
             borderRadius: 14,
             display: "grid",
             placeItems: "center",
-            fontSize: 24,
+            color: enabled ? "#2678c4" : "#7c6f62",
             background: enabled ? "#e1f0ff" : "#f5ece0",
             border: enabled ? "1px solid #b5d5f5" : "1px solid #e7d7be",
             flexShrink: 0,
           }}
+          aria-hidden
         >
-          ❄️
+          <Snowflake size={24} strokeWidth={2.1} />
         </div>
         <div>
           <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
@@ -80,7 +82,7 @@ export function WinterThemeToggle({ initialEnabled }: Props) {
             </span>
           </h3>
           <p style={{ color: "var(--ink-muted)", marginTop: 4, fontSize: 14 }}>
-            Светлая морозная палитра, гирлянда, падающий снег, снежный декор и обратный отсчёт до Нового года.
+            Светлая морозная палитра, мигающая гирлянда, живой снег с сугробами и обратный отсчёт до Нового года.
           </p>
           {message ? (
             <div

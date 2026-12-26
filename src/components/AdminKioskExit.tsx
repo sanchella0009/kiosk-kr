@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { Delete, Lock } from "lucide-react";
 
 const REQUIRED_PIN = "9900";
 const AUTO_CLOSE_MS = 25000;
@@ -236,7 +237,22 @@ export function AdminKioskExit() {
             }}
           >
             {/* Header */}
-            <div style={{ fontSize: "36px", marginBottom: "8px" }}>🔒</div>
+            <div
+              style={{
+                width: "56px",
+                height: "56px",
+                borderRadius: "16px",
+                backgroundColor: "#f3f6fa",
+                border: "1px solid #dde6f0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#1e293b",
+                marginBottom: "14px",
+              }}
+            >
+              <Lock size={26} strokeWidth={2.1} />
+            </div>
             <h2
               style={{
                 fontFamily: "var(--font-oswald), sans-serif",
@@ -370,7 +386,7 @@ export function AdminKioskExit() {
                       e.currentTarget.style.backgroundColor = isAction ? "#f2ebe1" : "#faf5ee";
                     }}
                   >
-                    {key}
+                    {key === "⌫" ? <Delete size={20} strokeWidth={2.1} /> : key}
                   </button>
                 );
               })}
