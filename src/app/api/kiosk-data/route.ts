@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getTodayRange } from "@/lib/date";
-import { runMediaCleanup } from "@/lib/cleanup";
+import { scheduleMediaCleanup } from "@/lib/cleanup";
 import { getActiveOrLatestShift } from "@/lib/shifts";
 
 export async function GET() {
@@ -36,7 +36,7 @@ export async function GET() {
       )
     : end14;
 
-  await runMediaCleanup();
+  scheduleMediaCleanup();
 
   const [media, scheduleImages, menuImages, sections, reviews, squads, events, campLogoSetting, winterThemeSetting] =
     await Promise.all([

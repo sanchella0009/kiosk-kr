@@ -1,14 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  Check,
+  Crop,
+  Plus,
+  Save,
+  Search,
+  Star,
+  Trash2,
+  Upload,
+  User,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 import { ImageCropperModal } from "./ImageCropperModal";
 
 type Counselor = {
   id: string;
+  staffMemberId?: string;
   name: string;
   photoUrl: string | null;
   category: string;
   position: string;
+  saveToBase?: boolean;
+};
+
+type StaffOption = {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  defaultCategory: string;
+  defaultPosition: string;
+  isPermanent: boolean;
+  shiftCount: number;
 };
 
 type Props = {
@@ -19,16 +44,21 @@ type Props = {
     endDate: Date;
     counselors: string | null;
   };
-  saveCounselorsAction: (shiftId: string, counselorsJson: string) => Promise<{ success: boolean; error?: string }>;
+  staffDirectory: StaffOption[];
+  saveCounselorsAction: (
+    shiftId: string,
+    counselorsJson: string
+  ) => Promise<{ success: boolean; error?: string }>;
 };
 
-export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
+export function CounselorsForm({ shift, staffDirectory, saveCounselorsAction }: Props) {
   const [counselors, setCounselors] = useState<Counselor[]>(() => {
     if (!shift.counselors) return [];
     try {
-      const parsed = JSON.parse(shift.counselors) as any[];
+      const parsed = JSON.parse(shift.counselors) as Array<Partial<Counselor>>;
       return parsed.map((c) => ({
-        id: c.id,
+        id: c.id || crypto.randomUUID(),
+        staffMemberId: c.staffMemberId,
         name: c.name || "",
         photoUrl: c.photoUrl || null,
         category: c.category || "Администрация",
@@ -39,16 +69,76 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
     }
   });
 
+  const [staffSearch, setStaffSearch] = useState("");
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("Администрация");
   const [newPosition, setNewPosition] = useState("");
   const [newPhotoUrl, setNewPhotoUrl] = useState<string | null>(null);
+  const [saveNewToBase, setSaveNewToBase] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   // Cropper state
   const [croppingImage, setCroppingImage] = useState<{ src: string; index?: number } | null>(null);
+
+  const assignedStaffIds = useMemo(() => {
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    counselors.forEach((c) => {
+      if (c.staffMemberId) ids.add(c.staffMemberId);
+      names.add(c.name.trim().toLowerCase());
+    });
+    return { ids, names };
+  }, [counselors]);
+
+  const filteredDirectory = useMemo(() => {
+    const q = staffSearch.trim().toLowerCase();
+    return staffDirectory.filter((s) => {
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.defaultCategory.toLowerCase().includes(q) ||
+        s.defaultPosition.toLowerCase().includes(q)
+      );
+    });
+  }, [staffDirectory, staffSearch]);
+
+  const isStaffAdded = (s: StaffOption) =>
+    assignedStaffIds.ids.has(s.id) || assignedStaffIds.names.has(s.name.trim().toLowerCase());
+
+  const addFromDirectory = (s: StaffOption) => {
+    if (isStaffAdded(s)) return;
+    setCounselors((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        staffMemberId: s.id,
+        name: s.name,
+        photoUrl: s.photoUrl,
+        category: s.defaultCategory || "Вожатые",
+        position: s.defaultPosition || "",
+        saveToBase: true,
+      },
+    ]);
+  };
+
+  const addAllPermanent = () => {
+    const toAdd = staffDirectory.filter((s) => s.isPermanent && !isStaffAdded(s));
+    if (toAdd.length === 0) return;
+    setCounselors((prev) => [
+      ...prev,
+      ...toAdd.map((s) => ({
+        id: crypto.randomUUID(),
+        staffMemberId: s.id,
+        name: s.name,
+        photoUrl: s.photoUrl,
+        category: s.defaultCategory || "Вожатые",
+        position: s.defaultPosition || "",
+        saveToBase: true,
+      })),
+    ]);
+  };
 
   const handleFileChange = (file: File, index?: number) => {
     const src = URL.createObjectURL(file);
@@ -88,7 +178,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
         credentials: "same-origin",
       });
       if (!res.ok) throw new Error("Upload failed");
-      const data = await res.json() as { url?: string };
+      const data = (await res.json()) as { url?: string };
       if (data.url) {
         if (index !== undefined) {
           setCounselors((prev) =>
@@ -113,6 +203,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
       photoUrl: newPhotoUrl,
       category: newCategory.trim() || "Вожатые",
       position: newPosition.trim(),
+      saveToBase: saveNewToBase,
     };
     setCounselors((prev) => [...prev, newCounselor]);
     setNewName("");
@@ -124,21 +215,13 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
     setCounselors((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const updateCounselorName = (index: number, name: string) => {
+  const updateCounselorField = (
+    index: number,
+    field: "name" | "category" | "position",
+    value: string
+  ) => {
     setCounselors((prev) =>
-      prev.map((c, i) => (i === index ? { ...c, name } : c))
-    );
-  };
-
-  const updateCounselorCategory = (index: number, category: string) => {
-    setCounselors((prev) =>
-      prev.map((c, i) => (i === index ? { ...c, category } : c))
-    );
-  };
-
-  const updateCounselorPosition = (index: number, position: string) => {
-    setCounselors((prev) =>
-      prev.map((c, i) => (i === index ? { ...c, position } : c))
+      prev.map((c, i) => (i === index ? { ...c, [field]: value } : c))
     );
   };
 
@@ -155,7 +238,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
       const json = JSON.stringify(counselors);
       const res = await saveCounselorsAction(shift.id, json);
       if (res.success) {
-        setMessage("Сохранено успешно!");
+        setMessage("Сохранено успешно! История работы сотрудников обновлена.");
       } else {
         setMessage(res.error || "Ошибка при сохранении");
       }
@@ -166,13 +249,169 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
     }
   };
 
+  const remainingPermanentCount = staffDirectory.filter(
+    (s) => s.isPermanent && !isStaffAdded(s)
+  ).length;
+
   return (
-    <div className="list" style={{ gap: 16 }}>
+    <div className="list" style={{ gap: 20 }}>
+      {/* Quick picker from permanent Staff Directory */}
+      {staffDirectory.length > 0 ? (
+        <div
+          style={{
+            padding: 16,
+            borderRadius: 16,
+            background: "#f8fbff",
+            border: "1.5px solid #cfe0f2",
+            display: "grid",
+            gap: 12,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            <h4 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+              <UserCheck size={18} color="#2b7a78" />
+              <span>Выбрать из базы сотрудников ({staffDirectory.length})</span>
+            </h4>
+            {remainingPermanentCount > 0 ? (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={addAllPermanent}
+                style={{
+                  padding: "6px 12px",
+                  fontSize: 13,
+                  borderColor: "#2b7a78",
+                  color: "#2b7a78",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Star size={14} fill="currentColor" />
+                <span>Добавить всех постоянных ({remainingPermanentCount})</span>
+              </button>
+            ) : null}
+          </div>
+
+          <div style={{ position: "relative" }}>
+            <Search
+              size={15}
+              color="var(--ink-muted)"
+              style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }}
+            />
+            <input
+              className="input"
+              style={{ padding: "7px 12px 7px 34px", fontSize: 14, width: "100%" }}
+              placeholder="Быстрый поиск по базе сотрудников..."
+              value={staffSearch}
+              onChange={(e) => setStaffSearch(e.target.value)}
+            />
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))",
+              gap: 8,
+              maxHeight: 240,
+              overflowY: "auto",
+              paddingRight: 4,
+            }}
+          >
+            {filteredDirectory.map((s) => {
+              const added = isStaffAdded(s);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => addFromDirectory(s)}
+                  disabled={added}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "8px 10px",
+                    borderRadius: 12,
+                    border: added ? "1px solid #b8dfc6" : "1px solid #d7e4f0",
+                    background: added ? "#eefaf2" : "#ffffff",
+                    textAlign: "left",
+                    cursor: added ? "default" : "pointer",
+                    opacity: added ? 0.85 : 1,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: "50%",
+                      overflow: "hidden",
+                      background: "#f0e4cc",
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                      color: "var(--ink-muted)",
+                    }}
+                  >
+                    {s.photoUrl ? (
+                      <img
+                        src={s.photoUrl}
+                        alt={s.name}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <User size={16} />
+                    )}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        fontSize: 13,
+                        color: "var(--ink)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {s.name}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        color: "var(--ink-muted)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {s.defaultCategory}
+                      {s.defaultPosition ? ` · ${s.defaultPosition}` : ""}
+                    </div>
+                  </div>
+                  <span style={{ color: added ? "#1f6f54" : "var(--accent)", flexShrink: 0 }}>
+                    {added ? <Check size={16} strokeWidth={2.4} /> : <Plus size={16} strokeWidth={2.4} />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Current shift counselors */}
       <div className="counselors-list" style={{ display: "grid", gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 17 }}>Состав этой смены ({counselors.length})</h3>
         {counselors.map((counselor, index) => (
           <div
             key={counselor.id}
-            className="pill"
             style={{
               display: "flex",
               alignItems: "center",
@@ -180,7 +419,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
               padding: "12px 16px",
               borderRadius: 16,
               background: "#fff",
-              border: "1px solid #f3d6a0",
+              border: "1px solid #f0dec2",
               flexWrap: "wrap",
             }}
           >
@@ -195,8 +434,9 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
-                border: "2px solid #e86a33",
+                border: "2px solid var(--accent)",
                 position: "relative",
+                color: "var(--ink-muted)",
               }}
             >
               {counselor.photoUrl ? (
@@ -206,16 +446,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#4b4b4b"
-                  strokeWidth="1.5"
-                  style={{ width: 28, height: 28 }}
-                >
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
+                <User size={26} strokeWidth={1.8} />
               )}
             </div>
 
@@ -226,15 +457,15 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                 type="text"
                 placeholder="Имя и отчество"
                 value={counselor.name}
-                onChange={(e) => updateCounselorName(index, e.target.value)}
+                onChange={(e) => updateCounselorField(index, "name", e.target.value)}
               />
               <input
                 className="input"
                 style={{ padding: "6px 10px", fontSize: 13, borderColor: "#e2c080" }}
                 type="text"
-                placeholder="Категория (например: Администрация, Вожатые 1 отряда)"
+                placeholder="Категория (например: Администрация, 1 отряд)"
                 value={counselor.category}
-                onChange={(e) => updateCounselorCategory(index, e.target.value)}
+                onChange={(e) => updateCounselorField(index, "category", e.target.value)}
               />
               <input
                 className="input"
@@ -242,19 +473,22 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                 type="text"
                 placeholder="Должность (например: Вожатый, Директор)"
                 value={counselor.position || ""}
-                onChange={(e) => updateCounselorPosition(index, e.target.value)}
+                onChange={(e) => updateCounselorField(index, "position", e.target.value)}
               />
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <label
                   className="btn-ghost"
                   style={{
                     padding: "4px 10px",
                     fontSize: 13,
                     cursor: "pointer",
-                    display: "inline-block",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
                   }}
                 >
-                  Выбрать фото
+                  <Upload size={13} />
+                  <span>Выбрать фото</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -262,6 +496,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileChange(file, index);
+                      e.currentTarget.value = "";
                     }}
                   />
                 </label>
@@ -270,10 +505,19 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                     <button
                       type="button"
                       className="btn-ghost"
-                      style={{ padding: "4px 10px", fontSize: 13, borderColor: "var(--accent)", color: "var(--accent)" }}
+                      style={{
+                        padding: "4px 10px",
+                        fontSize: 13,
+                        borderColor: "var(--accent)",
+                        color: "var(--accent)",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                      }}
                       onClick={() => handleStartRecrop(counselor.photoUrl!, index)}
                     >
-                      Кадрировать
+                      <Crop size={13} />
+                      <span>Кадрировать</span>
                     </button>
                     <button
                       type="button"
@@ -295,34 +539,42 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                 borderColor: "#b1462b",
                 color: "#b1462b",
                 padding: "8px 12px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
               }}
               onClick={() => removeCounselor(counselor.id)}
             >
-              Удалить
+              <Trash2 size={14} />
+              <span>Убрать</span>
             </button>
           </div>
         ))}
 
         {counselors.length === 0 && (
           <div style={{ color: "var(--ink-muted)", fontStyle: "italic" }}>
-            Сотрудники не добавлены
+            Сотрудники в эту смену пока не добавлены — выберите их из базы выше или добавьте нового ниже.
           </div>
         )}
       </div>
 
+      {/* Add new counselor manually */}
       <div
         className="add-counselor-form"
         style={{
           padding: 16,
           borderRadius: 16,
           background: "var(--bg-deep)",
-          border: "2px dashed #f3d6a0",
+          border: "2px dashed #e6cfa8",
           display: "flex",
           flexDirection: "column",
           gap: 12,
         }}
       >
-        <h4 style={{ fontWeight: 600 }}>Добавить сотрудника</h4>
+        <h4 style={{ fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+          <UserPlus size={18} color="var(--accent)" />
+          <span>Добавить нового сотрудника вручную</span>
+        </h4>
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <div
             style={{
@@ -334,8 +586,9 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              border: "1px solid #f3d6a0",
+              border: "1px solid #e6cfa8",
               flexShrink: 0,
+              color: "var(--ink-muted)",
             }}
           >
             {newPhotoUrl ? (
@@ -345,16 +598,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
             ) : (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#4b4b4b"
-                strokeWidth="1.5"
-                style={{ width: 24, height: 24 }}
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+              <User size={22} />
             )}
           </div>
 
@@ -371,7 +615,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
               className="input"
               style={{ padding: "8px 12px" }}
               type="text"
-              placeholder="Категория (например: Администрация, Вожатые 1 отряда)"
+              placeholder="Категория (например: Администрация, 1 отряд)"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
             />
@@ -383,17 +627,20 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
               value={newPosition}
               onChange={(e) => setNewPosition(e.target.value)}
             />
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <label
                 className="btn-ghost"
                 style={{
                   padding: "6px 12px",
                   fontSize: 14,
                   cursor: "pointer",
-                  display: "inline-block",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
                 }}
               >
-                Загрузить фото
+                <Upload size={14} />
+                <span>Загрузить фото</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -401,6 +648,7 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) handleFileChange(file);
+                    e.currentTarget.value = "";
                   }}
                 />
               </label>
@@ -425,29 +673,45 @@ export function CounselorsForm({ shift, saveCounselorsAction }: Props) {
                 </>
               )}
             </div>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, marginTop: 4, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={saveNewToBase}
+                onChange={(e) => setSaveNewToBase(e.target.checked)}
+                style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
+              />
+              <span>Сохранить в общую базу сотрудников (с фото и историей смен)</span>
+            </label>
           </div>
         </div>
 
         <button
           type="button"
           className="btn-primary"
-          style={{ alignSelf: "flex-start" }}
+          style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6 }}
           onClick={addCounselor}
           disabled={!newName.trim() || uploading}
         >
-          Добавить в список
+          <Plus size={16} />
+          <span>Добавить в список смены</span>
         </button>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 8, flexWrap: "wrap" }}>
         <button
           type="button"
           className="btn-primary"
           onClick={handleSave}
           disabled={saving || uploading}
-          style={{ background: "var(--accent-2)" }}
+          style={{
+            background: "var(--accent-2)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+          }}
         >
-          {saving ? "Сохранение..." : "Сохранить изменения смены"}
+          <Save size={17} />
+          <span>{saving ? "Сохранение..." : "Сохранить состав смены"}</span>
         </button>
         {message && (
           <span

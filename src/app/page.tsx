@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getTodayRange } from "@/lib/date";
-import { runMediaCleanup } from "@/lib/cleanup";
+import { scheduleMediaCleanup } from "@/lib/cleanup";
 import { KioskClient } from "@/components/KioskClient";
 import { KioskInteractionMode } from "@/components/KioskInteractionMode";
 import { getActiveOrLatestShift } from "@/lib/shifts";
@@ -14,7 +14,7 @@ export default async function KioskPage() {
   end14.setDate(end14.getDate() + 13);
   end14.setHours(23, 59, 59, 999);
 
-  await runMediaCleanup();
+  scheduleMediaCleanup();
 
   const activeShift = await getActiveOrLatestShift();
 

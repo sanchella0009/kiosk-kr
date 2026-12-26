@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/db";
 import { deleteUploadIfLocal } from "@/lib/media";
+import { archiveShiftCounselorsToStaff } from "@/lib/staff";
+
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000; // once per hour
+let lastCleanupRunAt = 0;
+let cleanupInFlight = false;
 
 export const runMediaCleanup = async () => {
   const now = new Date();
@@ -11,6 +16,9 @@ export const runMediaCleanup = async () => {
   const expiredShifts = shifts.filter((shift) => shift.endDate < now);
   if (expiredShifts.length > 0) {
     for (const shift of expiredShifts) {
+      // Preserve counselors & shift history in StaffMember before deleting expired shift
+      await archiveShiftCounselorsToStaff(shift);
+
       const media = await prisma.media.findMany({
         where: {
           category: { in: ["MENU", "SCHEDULE"] },
@@ -60,4 +68,27 @@ export const runMediaCleanup = async () => {
   if (toDelete.length > 0) {
     await prisma.media.deleteMany({ where: { id: { in: toDelete } } });
   }
+};
+
+/**
+ * Throttled, non-blocking background cleanup trigger (at most once per hour).
+ * Safe to invoke from SSR page loads and API routes with 0ms latency impact.
+ */
+export const scheduleMediaCleanup = () => {
+  const nowMs = Date.now();
+  if (cleanupInFlight || nowMs - lastCleanupRunAt < CLEANUP_INTERVAL_MS) {
+    return;
+  }
+
+  cleanupInFlight = true;
+  lastCleanupRunAt = nowMs;
+
+  void runMediaCleanup()
+    .catch((err) => {
+      console.error("[cleanup] Background cleanup failed:", err);
+      lastCleanupRunAt = 0; // retry on next trigger if it failed
+    })
+    .finally(() => {
+      cleanupInFlight = false;
+    });
 };

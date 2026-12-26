@@ -176,12 +176,28 @@ model SongSuggestionBlock {
   updatedAt  DateTime                  @updatedAt
 }
 
+model KioskDevice {
+  id           String   @id
+  name         String?
+  appVersion   String?  @default("1.0.1")
+  platform     String?
+  screen       String?
+  cachedFiles  Int      @default(0)
+  cacheStatus  String?  @default("READY")
+  currentPanel String?  @default("home")
+  ip           String?
+  lastPing     DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model KioskAnalytics {
   id        String   @id @default(cuid())
-  type      String   // "VISIT", "CLICK"
+  type      String
   target    String
   kioskId   String
   ip        String?
+  metadata  String?
   createdAt DateTime @default(now())
 }
 
@@ -281,3 +297,33 @@ model SquadPenaltyReward {
   createdAt DateTime          @default(now())
 }
 
+
+
+model StaffMember {
+  id              String              @id @default(cuid())
+  name            String
+  photoUrl        String?
+  defaultCategory String              @default("Вожатые")
+  defaultPosition String              @default("")
+  isPermanent     Boolean             @default(false)
+  notes           String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  shiftHistory    StaffShiftHistory[]
+}
+
+model StaffShiftHistory {
+  id             String      @id @default(cuid())
+  staffMemberId  String
+  staffMember    StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Cascade)
+  shiftId        String?
+  shiftTitle     String
+  shiftStartDate DateTime
+  shiftEndDate   DateTime
+  category       String      @default("")
+  position       String      @default("")
+  createdAt      DateTime    @default(now())
+
+  @@index([staffMemberId])
+  @@index([shiftId])
+}
