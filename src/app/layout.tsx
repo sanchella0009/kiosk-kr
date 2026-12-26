@@ -43,7 +43,19 @@ export default function RootLayout({
         {process.env.NODE_ENV === "production" ? (
           <Script id="sw-register" strategy="afterInteractive">
             {`if ("serviceWorker" in navigator && !location.pathname.startsWith("/adm")) {
-  navigator.serviceWorker.register("/sw.js").then((reg) => reg.update()).catch(() => {});
+  var hadController = Boolean(navigator.serviceWorker.controller);
+  var reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register("/sw.js").then(function (reg) {
+    reg.update();
+    setInterval(function () {
+      if (navigator.onLine) reg.update().catch(function () {});
+    }, 5 * 60 * 1000);
+  }).catch(function () {});
 }`}
           </Script>
         ) : (
