@@ -38,7 +38,7 @@ export async function GET() {
 
   await runMediaCleanup();
 
-  const [media, scheduleImages, menuImages, sections, reviews, squads, events, campLogoSetting] =
+  const [media, scheduleImages, menuImages, sections, reviews, squads, events, campLogoSetting, winterThemeSetting] =
     await Promise.all([
       prisma.media.findMany({
         where: { isActive: true, category: "MAIN" },
@@ -102,6 +102,9 @@ export async function GET() {
         : Promise.resolve([]),
       prisma.campSetting.findUnique({
         where: { key: "camp_logo" },
+      }),
+      prisma.campSetting.findUnique({
+        where: { key: "winter_theme" },
       }),
     ]);
 
@@ -180,6 +183,7 @@ export async function GET() {
       date: pr.date.toISOString(),
     })),
     campLogo: campLogoSetting?.value || null,
+    winterTheme: winterThemeSetting ? winterThemeSetting.value === "true" : true,
     activeShift: activeShift
       ? {
           id: activeShift.id,

@@ -5,6 +5,7 @@ import { ReviewForm } from "@/components/ReviewForm";
 import { MediaPanel } from "@/components/MediaPanel";
 import { formatDate } from "@/lib/date";
 import { SongSuggestPanel } from "@/components/SongSuggestPanel";
+import { WinterCountdown, WinterHeroDecor, WinterOverlay } from "@/components/WinterDecorations";
 
 type Section = {
   id: string;
@@ -81,6 +82,7 @@ type KioskData = {
     date: string;
   }[];
   campLogo?: string | null;
+  winterTheme?: boolean;
   activeShift?: {
     id: string;
     title: string | null;
@@ -103,6 +105,14 @@ const MEDIA_CACHE = "kiosk-media-v1";
 
 export function KioskClient({ initialData }: Props) {
   const [data, setData] = useState<KioskData>(initialData);
+  const isWinterTheme = Boolean(data.winterTheme);
+
+  useEffect(() => {
+    document.body.classList.toggle("kiosk-winter", isWinterTheme);
+    return () => {
+      document.body.classList.remove("kiosk-winter");
+    };
+  }, [isWinterTheme]);
   const [panel, setPanel] = useState<Panel>("home");
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
@@ -667,15 +677,30 @@ export function KioskClient({ initialData }: Props) {
       month: "short",
     }).format(new Date(iso));
 
+  const winterBadgeText =
+    now.getMonth() === 0 && now.getDate() <= 10
+      ? "✨ С Новым годом!"
+      : now.getMonth() === 11 || (now.getMonth() === 10 && now.getDate() >= 15)
+      ? "✨ С наступающим Новым годом!"
+      : "❄️ Зимняя смена";
+
   return (
-    <main className="page">
+    <main className={isWinterTheme ? "page winter-theme" : "page"}>
+      {isWinterTheme ? <WinterOverlay /> : null}
       <MediaPanel items={data.media} />
       <section className="kiosk-right">
         <div className="kiosk-scroll" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           {panel === "home" ? (
             <>
-              <div className="hero card">
+              <div className={isWinterTheme ? "hero card hero-winter" : "hero card"}>
+                {isWinterTheme ? <WinterHeroDecor /> : null}
+                {isWinterTheme ? (
+                  <div className="winter-hero-badge" suppressHydrationWarning>
+                    {winterBadgeText}
+                  </div>
+                ) : null}
                 <h1>Добро пожаловать в Красную Горку!</h1>
+                {isWinterTheme ? <WinterCountdown now={now} /> : null}
               </div>
               <div className="weather-widget card" style={{ marginTop: 0 }}>
                 <div className="weather-header">

@@ -1,15 +1,18 @@
 import { prisma } from "@/lib/db";
 import Link from "next/link";
+import { getWinterTheme } from "@/app/actions/theme";
+import { WinterThemeToggle } from "@/components/admin/WinterThemeToggle";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function AdminHomePage() {
-  const [mediaCount, reviewsPending, sectionsCount, songsCount] = await Promise.all([
+  const [mediaCount, reviewsPending, sectionsCount, songsCount, winterTheme] = await Promise.all([
     prisma.media.count(),
     prisma.review.count({ where: { status: "PENDING" } }),
     prisma.section.count(),
     prisma.songSuggestion.count(),
+    getWinterTheme(),
   ]);
 
   const stats = [
@@ -53,6 +56,8 @@ export default async function AdminHomePage() {
         </p>
       </div>
 
+      <WinterThemeToggle initialEnabled={winterTheme} />
+
       <div className="dashboard-grid">
         {stats.map((stat, i) => (
           <Link href={stat.href} key={i} className="stat-card">
@@ -60,8 +65,8 @@ export default async function AdminHomePage() {
               {stat.icon}
             </div>
             <div className="stat-info">
-              <div 
-                className="stat-num" 
+              <div
+                className="stat-num"
                 style={stat.isAlert ? { color: "#c53030" } : undefined}
               >
                 {stat.num}
@@ -76,17 +81,17 @@ export default async function AdminHomePage() {
       </div>
 
       {reviewsPending > 0 && (
-        <div 
-          className="admin-card" 
-          style={{ 
-            border: "2px solid #fed7d7", 
-            background: "#fff5f5", 
-            display: "flex", 
-            alignItems: "center", 
+        <div
+          className="admin-card"
+          style={{
+            border: "2px solid #fed7d7",
+            background: "#fff5f5",
+            display: "flex",
+            alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 16,
-            padding: "20px 24px"
+            padding: "20px 24px",
           }}
         >
           <div>

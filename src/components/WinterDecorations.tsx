@@ -1,0 +1,262 @@
+"use client";
+
+import React from "react";
+
+type SnowflakeSpec = {
+  left: number;
+  size: number;
+  duration: number;
+  delay: number;
+  opacity: number;
+  crystal: boolean;
+  swayVariant: 1 | 2 | 3;
+};
+
+// Deterministic snowflake configuration (avoids SSR/hydration mismatch)
+const SNOWFLAKES: SnowflakeSpec[] = [
+  { left: 3, size: 7, duration: 15, delay: -3, opacity: 0.72, crystal: false, swayVariant: 1 },
+  { left: 7, size: 12, duration: 20, delay: -11, opacity: 0.65, crystal: true, swayVariant: 2 },
+  { left: 11, size: 5, duration: 13, delay: -6, opacity: 0.55, crystal: false, swayVariant: 3 },
+  { left: 16, size: 9, duration: 17, delay: -14, opacity: 0.75, crystal: false, swayVariant: 1 },
+  { left: 20, size: 13, duration: 22, delay: -4, opacity: 0.62, crystal: true, swayVariant: 2 },
+  { left: 24, size: 6, duration: 14, delay: -9, opacity: 0.58, crystal: false, swayVariant: 3 },
+  { left: 29, size: 8, duration: 16, delay: -1, opacity: 0.7, crystal: false, swayVariant: 1 },
+  { left: 33, size: 11, duration: 19, delay: -16, opacity: 0.6, crystal: true, swayVariant: 2 },
+  { left: 38, size: 5, duration: 12, delay: -7, opacity: 0.52, crystal: false, swayVariant: 3 },
+  { left: 42, size: 8, duration: 18, delay: -12, opacity: 0.72, crystal: false, swayVariant: 1 },
+  { left: 47, size: 14, duration: 23, delay: -5, opacity: 0.58, crystal: true, swayVariant: 2 },
+  { left: 51, size: 6, duration: 15, delay: -10, opacity: 0.66, crystal: false, swayVariant: 3 },
+  { left: 56, size: 9, duration: 17, delay: -2, opacity: 0.74, crystal: false, swayVariant: 1 },
+  { left: 60, size: 12, duration: 21, delay: -15, opacity: 0.64, crystal: true, swayVariant: 2 },
+  { left: 65, size: 5, duration: 13, delay: -8, opacity: 0.54, crystal: false, swayVariant: 3 },
+  { left: 69, size: 8, duration: 16, delay: -13, opacity: 0.7, crystal: false, swayVariant: 1 },
+  { left: 74, size: 13, duration: 22, delay: -6, opacity: 0.6, crystal: true, swayVariant: 2 },
+  { left: 78, size: 6, duration: 14, delay: -17, opacity: 0.62, crystal: false, swayVariant: 3 },
+  { left: 82, size: 9, duration: 18, delay: -3, opacity: 0.72, crystal: false, swayVariant: 1 },
+  { left: 87, size: 11, duration: 20, delay: -11, opacity: 0.65, crystal: true, swayVariant: 2 },
+  { left: 91, size: 6, duration: 15, delay: -5, opacity: 0.58, crystal: false, swayVariant: 3 },
+  { left: 95, size: 8, duration: 17, delay: -9, opacity: 0.7, crystal: false, swayVariant: 1 },
+  { left: 14, size: 6, duration: 19, delay: -18, opacity: 0.5, crystal: false, swayVariant: 2 },
+  { left: 49, size: 7, duration: 21, delay: -14, opacity: 0.55, crystal: false, swayVariant: 1 },
+  { left: 71, size: 7, duration: 18, delay: -4, opacity: 0.52, crystal: false, swayVariant: 3 },
+  { left: 85, size: 5, duration: 13, delay: -12, opacity: 0.58, crystal: false, swayVariant: 2 },
+];
+
+type BulbSpec = {
+  x: number;
+  y: number;
+  color: string;
+  glow: string;
+  group: 1 | 2 | 3;
+};
+
+const BULB_PALETTE = [
+  { color: "#f6c142", glow: "rgba(246, 193, 66, 0.55)" },
+  { color: "#e54b58", glow: "rgba(229, 75, 88, 0.5)" },
+  { color: "#4da8e8", glow: "rgba(77, 168, 232, 0.52)" },
+  { color: "#27a57c", glow: "rgba(39, 165, 124, 0.5)" },
+];
+
+// 24 bulbs positioned along 4 gentle catenary swags across 1920px width
+const GARLAND_BULBS: BulbSpec[] = Array.from({ length: 24 }, (_, idx) => {
+  const swagIdx = Math.floor(idx / 6);
+  const localIdx = idx % 6;
+  const swagWidth = 480;
+  const t = (localIdx + 0.5) / 6;
+  const x = Math.round(swagIdx * swagWidth + t * swagWidth);
+  // Parabola sag: y = 8 at edges, 28 at center
+  const sag = 4 * t * (1 - t);
+  const y = Math.round(7 + sag * 21);
+  const palette = BULB_PALETTE[idx % BULB_PALETTE.length];
+  const group = ((idx % 3) + 1) as 1 | 2 | 3;
+  return { x, y, color: palette.color, glow: palette.glow, group };
+});
+
+export function WinterOverlay() {
+  return (
+    <>
+      {/* Top Festive Garland */}
+      <div className="winter-garland" aria-hidden="true">
+        <svg
+          viewBox="0 0 1920 66"
+          preserveAspectRatio="xMidYMin slice"
+          className="winter-garland-svg"
+        >
+          {/* Dark evergreen cord with 4 soft swags */}
+          <path
+            d="M 0 7 Q 240 49 480 7 Q 720 49 960 7 Q 1200 49 1440 7 Q 1680 49 1920 7"
+            fill="none"
+            stroke="#24473b"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+          {GARLAND_BULBS.map((bulb, i) => (
+            <g
+              key={i}
+              transform={`translate(${bulb.x}, ${bulb.y})`}
+              className={`winter-bulb winter-bulb-g${bulb.group}`}
+            >
+              {/* Soft halo glow */}
+              <circle cx="0" cy="14" r="14" fill={bulb.glow} className="winter-bulb-halo" />
+              {/* Socket cap */}
+              <rect x="-2.6" y="0" width="5.2" height="5" rx="1.2" fill="#233d34" />
+              {/* Glass bulb */}
+              <ellipse cx="0" cy="11.5" rx="5.2" ry="7.4" fill={bulb.color} />
+              {/* Specular highlight */}
+              <ellipse cx="-1.8" cy="9.5" rx="1.4" ry="2.6" fill="rgba(255,255,255,0.68)" />
+            </g>
+          ))}
+        </svg>
+      </div>
+
+      {/* Gentle Falling Snow */}
+      <div className="winter-snowfall" aria-hidden="true">
+        {SNOWFLAKES.map((flake, i) => (
+          <span
+            key={i}
+            className={`winter-flake winter-flake-sway-${flake.swayVariant}${
+              flake.crystal ? " winter-flake-crystal" : ""
+            }`}
+            style={{
+              left: `${flake.left}%`,
+              width: `${flake.size}px`,
+              height: `${flake.size}px`,
+              opacity: flake.opacity,
+              animationDuration: `${flake.duration}s`,
+              animationDelay: `${flake.delay}s`,
+            }}
+          >
+            {flake.crystal ? (
+              <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none">
+                <path
+                  d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"
+                  stroke="#ffffff"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <circle cx="12" cy="12" r="2.2" fill="#d9eeff" />
+              </svg>
+            ) : null}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function WinterHeroDecor() {
+  return (
+    <>
+      {/* Delicate snow cap along top edge of the hero card */}
+      <svg
+        className="winter-hero-snowcap"
+        viewBox="0 0 600 22"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 0 H600 V10 C560 18 520 7 475 13 C425 20 385 8 330 14 C275 19 235 6 180 13 C125 20 70 8 30 14 C15 16 5 13 0 11 Z"
+          fill="#ffffff"
+          opacity="0.92"
+        />
+      </svg>
+
+      {/* Pine branch + cranberry berries tucked in top-right corner */}
+      <svg
+        className="winter-hero-sprig"
+        viewBox="0 0 120 72"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Evergreen needles */}
+        <path
+          d="M118 4 C96 14 78 24 56 36 M112 10 L96 6 M104 16 L88 10 M96 22 L78 16 M86 28 L68 22 M108 14 L106 28 M96 20 L94 36 M84 26 L82 42 M72 32 L72 48"
+          stroke="#1f6f54"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M118 14 C100 26 86 38 72 52 M106 24 L112 36 M94 34 L102 46 M84 42 L92 54"
+          stroke="#2c8767"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+        {/* Winter cranberry berries */}
+        <circle cx="94" cy="24" r="4.5" fill="#d1383f" />
+        <circle cx="102" cy="28" r="4" fill="#e04f56" />
+        <circle cx="98" cy="18" r="3.6" fill="#c12e35" />
+        <circle cx="93" cy="22.5" r="1.2" fill="rgba(255,255,255,0.7)" />
+        <circle cx="101" cy="26.5" r="1.1" fill="rgba(255,255,255,0.7)" />
+        {/* Tiny golden star sparkle */}
+        <path
+          d="M52 14 L54 19 L59 21 L54 23 L52 28 L50 23 L45 21 L50 19 Z"
+          fill="#e2aa32"
+          opacity="0.9"
+        />
+      </svg>
+    </>
+  );
+}
+
+type CountdownProps = {
+  now: Date;
+};
+
+function pluralDays(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return "день";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "дня";
+  return "дней";
+}
+
+export function WinterCountdown({ now }: CountdownProps) {
+  const month = now.getMonth(); // 0 = Jan, 11 = Dec
+  const day = now.getDate();
+  const year = now.getFullYear();
+
+  // During Jan 1 - Jan 10: celebrate the New Year!
+  if (month === 0 && day <= 10) {
+    return (
+      <div className="winter-countdown winter-countdown-celebrate" suppressHydrationWarning>
+        <span className="winter-countdown-icon" aria-hidden="true">🎄</span>
+        <span>С Новым {year} годом! Волшебной смены!</span>
+      </div>
+    );
+  }
+
+  // From Nov 15 through Dec 31: live countdown to next Jan 1
+  if (month === 11 || (month === 10 && day >= 15)) {
+    const nextYear = year + 1;
+    const target = new Date(nextYear, 0, 1, 0, 0, 0, 0);
+    const diffMs = Math.max(0, target.getTime() - now.getTime());
+    const totalSec = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (v: number) => String(v).padStart(2, "0");
+
+    return (
+      <div className="winter-countdown" suppressHydrationWarning>
+        <span className="winter-countdown-label">
+          🎄 До Нового {nextYear} года:
+        </span>
+        <span className="winter-countdown-timer">
+          {days > 0 ? `${days} ${pluralDays(days)} ` : ""}
+          {pad(hours)}:{pad(mins)}:{pad(secs)}
+        </span>
+      </div>
+    );
+  }
+
+  // Any other winter day (e.g. Jan 11 - Feb 28)
+  return (
+    <div className="winter-countdown" suppressHydrationWarning>
+      <span className="winter-countdown-icon" aria-hidden="true">❄️</span>
+      <span>Зимняя сказка в Красной Горке</span>
+    </div>
+  );
+}

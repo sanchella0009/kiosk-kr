@@ -1,4 +1,4 @@
-const CACHE_VERSION = "kiosk-cache-v6";
+const CACHE_VERSION = "kiosk-cache-v7";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 const MEDIA_CACHE = "kiosk-media-v1";
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Never cache analytics or active write/ping routes directly with SW cache
+  // Never cache analytics or heartbeat
   if (pathname.startsWith("/api/analytics")) {
     event.respondWith(fetch(request));
     return;
@@ -61,50 +61,70 @@ self.addEventListener("fetch", (event) => {
   if (pathname.startsWith("/api/kiosk-data") || pathname.startsWith("/api/weather")) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async (cache) => {
-        const cachedResponse = await cache.match(request);
+        // Strip query string so ?ts= timestamp doesn't bust offline cache
+        const cacheKey = new Request(url.origin + pathname);
+        const cachedResponse = await cache.match(cacheKey);
+
         const fetchPromise = fetch(request)
           .then((networkResponse) => {
             if (networkResponse && networkResponse.ok) {
-              cache.put(request, networkResponse.clone());
+              cache.put(cacheKey, networkResponse.clone());
             }
             return networkResponse;
           })
           .catch(() => null);
 
-        return (
-          cachedResponse ||
-          (await fetchPromise) ||
-          new Response(JSON.stringify({ error: "offline" }), {
-            headers: { "Content-Type": "application/json" },
-          })
-        );
+        // If we have cached response, return it immediately (0ms) and revalidate in background
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+
+        // If not in cache, wait for network
+        const netResp = await fetchPromise;
+        if (netResp && netResp.ok) {
+          return netResp;
+        }
+
+        // Network failed and no cache -> return 503 so client knows it is offline
+        return new Response(JSON.stringify({ error: "offline_no_cache" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
       })
     );
     return;
   }
 
   // 2. Main Page Navigation: Stale-While-Revalidate
-  if (pathname === "/") {
+  if (pathname === "/" || request.mode === "navigate") {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
-        const cachedResponse = await cache.match(request);
+        const cachedResponse = await cache.match("/");
         const fetchPromise = fetch(request)
           .then((networkResponse) => {
             if (networkResponse && networkResponse.ok) {
-              cache.put(request, networkResponse.clone());
+              cache.put("/", networkResponse.clone());
             }
             return networkResponse;
           })
           .catch(() => null);
 
-        return cachedResponse || (await fetchPromise) || caches.match("/");
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+
+        const netResp = await fetchPromise;
+        if (netResp && netResp.ok) {
+          return netResp;
+        }
+
+        return cachedResponse || new Response("Kiosk Offline", { status: 503 });
       })
     );
     return;
   }
 
-  // 3. Static assets & Uploaded Media (photos, videos, icons, fonts)
-  // Cache-First: Instant load from local cache, fetch once if missing
+  // 3. Static assets & Uploaded Media (photos, icons, fonts)
   if (
     pathname.startsWith("/_next/static") ||
     pathname.startsWith("/uploads") ||
@@ -113,18 +133,21 @@ self.addEventListener("fetch", (event) => {
     pathname.endsWith(".jpeg") ||
     pathname.endsWith(".webp") ||
     pathname.endsWith(".svg") ||
-    pathname.endsWith(".ico")
+    pathname.endsWith(".ico") ||
+    pathname.endsWith(".woff") ||
+    pathname.endsWith(".woff2")
   ) {
     const targetCache = pathname.startsWith("/uploads") ? MEDIA_CACHE : STATIC_CACHE;
     event.respondWith(
       caches.open(targetCache).then(async (cache) => {
-        const cached = await cache.match(request);
+        const cacheKey = new Request(url.origin + pathname);
+        const cached = (await cache.match(request)) || (await cache.match(cacheKey));
         if (cached) return cached;
 
         try {
           const networkResponse = await fetch(request);
           if (networkResponse && networkResponse.ok) {
-            cache.put(request, networkResponse.clone());
+            cache.put(cacheKey, networkResponse.clone());
           }
           return networkResponse;
         } catch (err) {
