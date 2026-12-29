@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/date";
 import { SongSuggestPanel } from "@/components/SongSuggestPanel";
 import { WinterCountdown, WinterHeroDecor, WinterOverlay } from "@/components/WinterDecorations";
 import { WeatherIcon } from "@/components/WeatherIcon";
+import { exitKioskApplication, getKioskDeviceProfile, type KioskDeviceProfile } from "@/lib/kiosk-fingerprint";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -171,15 +172,24 @@ export function KioskClient({ initialData }: Props) {
   const [musicCountdown, setMusicCountdown] = useState(0);
   const lastActivityRef = useRef(Date.now());
   const wsRef = useRef<WebSocket | null>(null);
+  const deviceProfileRef = useRef<KioskDeviceProfile | null>(null);
   const timeRowRef = useRef<HTMLDivElement | null>(null);
 
   const trackEvent = (type: "VISIT" | "CLICK", target: string) => {
-    const kioskId = localStorage.getItem("kiosk_id");
+    const profile = deviceProfileRef.current;
+    const kioskId = profile?.kioskId || localStorage.getItem("kiosk_id");
     if (!kioskId) return;
     fetch("/api/analytics", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, target, kioskId }),
+      body: JSON.stringify({
+        type,
+        target,
+        kioskId,
+        platform: profile?.platform,
+        screen: profile?.screen,
+        currentPanel: target,
+      }),
     }).catch((err) => console.warn("Analytics error:", err));
   };
 
@@ -287,18 +297,38 @@ export function KioskClient({ initialData }: Props) {
   };
 
   useEffect(() => {
-    // Generate or fetch kiosk ID on mount
-    let kid = localStorage.getItem("kiosk_id");
-    if (!kid) {
-      kid = `Kiosk-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      localStorage.setItem("kiosk_id", kid);
-    }
-    // Track initial page load
-    fetch("/api/analytics", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "VISIT", target: "load", kioskId: kid }),
-    }).catch((err) => console.warn(err));
+    let active = true;
+    // Compute deterministic hardware/runtime digital fingerprint
+    getKioskDeviceProfile().then((profile) => {
+      if (!active) return;
+      deviceProfileRef.current = profile;
+
+      // Identify to WebSocket if already open
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(
+          JSON.stringify({
+            type: "hello",
+            kioskId: profile.kioskId,
+            isTauri: profile.isTauri,
+            screen: profile.screen,
+          })
+        );
+      }
+
+      // Track initial page load & register device profile
+      fetch("/api/analytics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "VISIT",
+          target: "load",
+          kioskId: profile.kioskId,
+          platform: profile.platform,
+          screen: profile.screen,
+          currentPanel: "home",
+        }),
+      }).catch((err) => console.warn(err));
+    });
 
     const touchOrPointer = () => {
       const timeSinceLastActivity = Date.now() - lastActivityRef.current;
@@ -325,6 +355,7 @@ export function KioskClient({ initialData }: Props) {
     return () => {
       window.removeEventListener("pointerdown", touchOrPointer);
       window.removeEventListener("touchstart", touchOrPointer);
+      active = false;
       window.removeEventListener("keydown", onKey);
       window.clearInterval(id);
     };
@@ -566,10 +597,40 @@ export function KioskClient({ initialData }: Props) {
         ws.onopen = () => {
           setOnlineState(true);
           refreshData();
+          const profile = deviceProfileRef.current;
+          const kioskId = profile?.kioskId || localStorage.getItem("kiosk_id");
+          if (kioskId) {
+            ws.send(
+              JSON.stringify({
+                type: "hello",
+                kioskId,
+                isTauri: Boolean(profile?.isTauri),
+                screen: profile?.screen ?? `${window.screen.width}x${window.screen.height}`,
+              })
+            );
+          }
         };
         ws.onmessage = (event) => {
           if (event.data === "refresh") {
             refreshData();
+            return;
+          }
+          try {
+            const msg = JSON.parse(String(event.data)) as {
+              type?: string;
+              action?: string;
+              kioskId?: string;
+            };
+            const myId = deviceProfileRef.current?.kioskId || localStorage.getItem("kiosk_id");
+            if (msg.type === "command" && myId && msg.kioskId === myId) {
+              if (msg.action === "exit") {
+                void exitKioskApplication();
+              } else if (msg.action === "reload") {
+                window.location.reload();
+              }
+            }
+          } catch {
+            // Ignore non-JSON WS messages
           }
         };
         ws.onclose = () => {
