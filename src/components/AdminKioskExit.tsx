@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Delete, Lock } from "lucide-react";
 
 const REQUIRED_PIN = "9900";
 const AUTO_CLOSE_MS = 25000;
 
 export function AdminKioskExit() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [pin, setPin] = useState("");
   const [status, setStatus] = useState<"idle" | "error" | "success">("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const tapCountRef = useRef(0);
   const lastTapTimeRef = useRef(0);
+  const openedAtRef = useRef(0);
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoCloseTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -27,6 +30,11 @@ export function AdminKioskExit() {
   }, []);
 
   const openModal = useCallback(() => {
+    openedAtRef.current = Date.now();
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
     setIsOpen(true);
     setPin("");
     setStatus("idle");
@@ -141,14 +149,29 @@ export function AdminKioskExit() {
     }
   };
 
-  const handlePointerDown = () => {
-    handleCornerTap();
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+    }
     longPressTimerRef.current = setTimeout(() => {
+      tapCountRef.current = 0;
       openModal();
     }, 1500);
   };
 
-  const handlePointerUpOrLeave = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (!isOpen) {
+      handleCornerTap();
+    }
+  };
+
+  const handlePointerCancelOrLeave = () => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
@@ -177,14 +200,19 @@ export function AdminKioskExit() {
     setStatusMessage("");
   };
 
+  // Never mount kiosk corner exit trigger inside admin panel routes
+  if (pathname?.startsWith("/adm")) {
+    return null;
+  }
+
   return (
     <>
       {/* Invisible corner trigger: top-right 110x110px for easy touchscreen access past thick bezel */}
       <div
         onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUpOrLeave}
-        onPointerCancel={handlePointerUpOrLeave}
-        onPointerLeave={handlePointerUpOrLeave}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancelOrLeave}
+        onPointerLeave={handlePointerCancelOrLeave}
         title="Admin Corner"
         style={{
           position: "fixed",
@@ -218,10 +246,13 @@ export function AdminKioskExit() {
             animation: "fadeIn 0.2s ease-out",
           }}
           onClick={(e) => {
+            // Ignore synthetic click fired right after pointerup/long-press opens the modal
+            if (Date.now() - openedAtRef.current < 500) return;
             if (e.target === e.currentTarget) closeModal();
           }}
         >
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
               maxWidth: "380px",

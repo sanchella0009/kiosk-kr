@@ -1,9 +1,24 @@
-const CACHE_VERSION = "kiosk-cache-v14";
+const CACHE_VERSION = "kiosk-cache-v15";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 const MEDIA_CACHE = "kiosk-media-v1";
 
 const STATIC_ASSETS = ["/", "/manifest.json", "/favicon.ico"];
+
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+    fetch(request)
+      .then((res) => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -44,8 +59,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Never cache analytics or heartbeat
-  if (pathname.startsWith("/api/analytics")) {
+  // Never cache analytics, health, or live music checks
+  if (
+    pathname.startsWith("/api/analytics") ||
+    pathname.startsWith("/api/health") ||
+    pathname.startsWith("/api/music")
+  ) {
     event.respondWith(fetch(request));
     return;
   }
@@ -57,35 +76,26 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 1. Data endpoints: /api/kiosk-data, /api/weather
-  // Stale-While-Revalidate: Return cached JSON immediately for 0ms lag, revalidate in background
+  // Network-First with 2.5s timeout -> always fresh when online, instant cache fallback when offline/slow
   if (pathname.startsWith("/api/kiosk-data") || pathname.startsWith("/api/weather")) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async (cache) => {
-        // Strip query string so ?ts= timestamp doesn't bust offline cache
         const cacheKey = new Request(url.origin + pathname);
-        const cachedResponse = await cache.match(cacheKey);
-
-        const fetchPromise = fetch(request)
-          .then((networkResponse) => {
-            if (networkResponse && networkResponse.ok) {
-              cache.put(cacheKey, networkResponse.clone());
-            }
+        try {
+          const networkResponse = await fetchWithTimeout(request, 2500);
+          if (networkResponse && networkResponse.ok) {
+            cache.put(cacheKey, networkResponse.clone());
             return networkResponse;
-          })
-          .catch(() => null);
+          }
+        } catch {
+          // Fall through to cached response
+        }
 
-        // If we have cached response, return it immediately (0ms) and revalidate in background
+        const cachedResponse = await cache.match(cacheKey);
         if (cachedResponse) {
           return cachedResponse;
         }
 
-        // If not in cache, wait for network
-        const netResp = await fetchPromise;
-        if (netResp && netResp.ok) {
-          return netResp;
-        }
-
-        // Network failed and no cache -> return 503 so client knows it is offline
         return new Response(JSON.stringify({ error: "offline_no_cache" }), {
           status: 503,
           headers: { "Content-Type": "application/json" },
@@ -95,7 +105,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Main Page Navigation: Stale-While-Revalidate
+  // 2. Main Page Navigation: Stale-While-Revalidate (0ms boot + background refresh)
   if (pathname === "/" || request.mode === "navigate") {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
@@ -150,7 +160,7 @@ self.addEventListener("fetch", (event) => {
             cache.put(cacheKey, networkResponse.clone());
           }
           return networkResponse;
-        } catch (err) {
+        } catch {
           return cached || new Response("", { status: 404, statusText: "Offline Not Found" });
         }
       })

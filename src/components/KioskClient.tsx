@@ -563,7 +563,10 @@ export function KioskClient({ initialData }: Props) {
       try {
         const ws = new WebSocket(url);
         wsRef.current = ws;
-        ws.onopen = () => setOnlineState(true);
+        ws.onopen = () => {
+          setOnlineState(true);
+          refreshData();
+        };
         ws.onmessage = (event) => {
           if (event.data === "refresh") {
             refreshData();
@@ -576,6 +579,7 @@ export function KioskClient({ initialData }: Props) {
         setTimeout(connect, 5000);
       }
     };
+    refreshData();
     connect();
     return () => {
       wsRef.current?.close();
